@@ -1800,6 +1800,15 @@
                 .home-mood-note::placeholder { color:var(--text-muted); }
                 .home-area-mood .mood-scale { margin:4px 0 0; gap:8px; }
                 .home-area-mood .mood-scale-btn { padding:10px 6px; }
+                /* Day picker above the check-in — lets you back-fill a day you missed. */
+                .mood-daynav { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+                .mood-daynav-label { font-size:12.5px; font-weight:700; color:var(--text); min-width:104px; text-align:center; }
+                .mood-daynav-today {
+                    margin-left:auto; background:none; border:none; padding:0; cursor:pointer;
+                    font-size:11.5px; font-weight:700; color:var(--accent);
+                }
+                .cl-navbtn:disabled { opacity:0.35; cursor:default; }
+                .cl-navbtn:disabled:hover { background:var(--hover); color:var(--text-2); }
 
                 .mood-grid { display:grid; grid-template-columns:minmax(300px, 420px) 1fr; gap:16px; align-items:start; }
                 @media (max-width: 1050px) { .mood-grid { grid-template-columns:1fr; } }
@@ -1824,6 +1833,9 @@
                 .mood-cell.filled { color:rgba(0,0,0,0.72); border-color:transparent; }
                 .mood-cell.today { box-shadow:0 0 0 2px var(--accent); }
                 .mood-cell.future { opacity:0.4; cursor:default; }
+                .mood-cell.future:hover { transform:none; }
+                /* Day the Home check-in is pointing at, when that isn't today. */
+                .mood-cell.picked { box-shadow:0 0 0 2px var(--text-muted); }
                 .mood-legend { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; font-size:10.5px; color:var(--text-muted); }
                 .mood-legend span { display:inline-flex; align-items:center; gap:5px; }
                 .mood-legend i { width:11px; height:11px; border-radius:3px; display:inline-block; }
@@ -1853,6 +1865,10 @@
                     display:flex; align-items:center; gap:12px; padding:10px 12px;
                     background:var(--surface-alt); border:1px solid var(--border); border-radius:11px;
                 }
+                .mood-hist-row.clickable { cursor:pointer; transition:border-color 0.15s, background 0.15s; }
+                .mood-hist-row.clickable:hover { background:var(--hover); border-color:var(--muted-border); }
+                .mood-modal-date { font-size:12.5px; color:var(--text-muted); margin:-12px 0 14px; }
+                .mood-modal-actions { display:flex; gap:10px; margin-top:18px; }
                 .mood-hist-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
                 .mood-hist-date { font-size:12px; font-weight:700; color:var(--text); width:104px; flex-shrink:0; }
                 .mood-hist-label { font-size:12px; font-weight:600; color:var(--text-2); width:82px; flex-shrink:0; }
@@ -2590,7 +2606,7 @@
                                 </div>
                                 <div class="home-card home-area-mood" data-lm-group="home" data-lm-key="mood">
                                     <div class="home-card-head">
-                                        <span class="home-card-title"><span class="icon-chip chip-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>How are you today?</span>
+                                        <span class="home-card-title"><span class="icon-chip chip-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span><span id="home-mood-title">How are you today?</span></span>
                                         <button class="home-card-link" onclick="app.switchTab('mood')">Trends &rarr;</button>
                                     </div>
                                     <div id="home-mood-body"></div>
@@ -3788,6 +3804,16 @@
                     <button type="button" class="btn-secondary" onclick="app.closeAddGoalModal()">Cancel</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="mood-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <span id="mood-modal-title">Log mood</span>
+                <button class="modal-close" onclick="app.closeMoodModal()">&times;</button>
+            </div>
+            <div id="mood-modal-body"></div>
         </div>
     </div>
 
@@ -5939,6 +5965,8 @@
                 { v: 5, label: 'Great',  color: '#14B8A6', mouth: 'smile' }
             ],
             moodViewDate: new Date(),
+            _moodKey: null,        // day the Home check-in is editing (null = today)
+            _moodModalKey: null,   // day the log-mood modal is editing, if open
 
             dateKey(d) {
                 return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -5948,9 +5976,40 @@
                 return this.MOOD_LEVELS.find(m => m.v === v) || null;
             },
 
-            // Check-in is always for today — it only exists on Home now.
+            todayKey() { return this.dateKey(new Date()); },
+
+            // The Home check-in sits on today by default but can be walked back
+            // to fill in a day you missed. Never allowed into the future.
             moodActiveKey() {
-                return this.dateKey(new Date());
+                const today = this.todayKey();
+                if (!this._moodKey || this._moodKey > today) this._moodKey = null;
+                return this._moodKey || today;
+            },
+
+            moodShiftDay(delta) {
+                const d = new Date(this.moodActiveKey() + 'T00:00:00');
+                d.setDate(d.getDate() + delta);
+                const key = this.dateKey(d);
+                if (key > this.todayKey()) return;
+                this._moodKey = key === this.todayKey() ? null : key;
+                this.renderHomeMood();
+                if (this._moodTabActive()) this.renderMoodCalendar();
+            },
+
+            moodGoToday() {
+                this._moodKey = null;
+                this.renderHomeMood();
+                if (this._moodTabActive()) this.renderMoodCalendar();
+            },
+
+            // 'Today' / 'Yesterday' / 'Mon 18 Aug' for a date key.
+            moodDayLabel(key) {
+                if (key === this.todayKey()) return 'Today';
+                const y = new Date();
+                y.setDate(y.getDate() - 1);
+                if (key === this.dateKey(y)) return 'Yesterday';
+                return new Date(key + 'T00:00:00')
+                    .toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
             },
 
             moodEntry(key) {
@@ -5969,8 +6028,9 @@
                 return !!t && t.getAttribute('data-tab') === 'mood';
             },
 
-            setMoodLevel(level) {
-                const key = this.moodActiveKey();
+            // `key` defaults to whichever day the Home check-in is pointing at.
+            setMoodLevel(level, key) {
+                key = key || this.moodActiveKey();
                 const entry = this.moodEnsure(key);
                 // Tapping the level you already picked clears the day.
                 entry.level = entry.level === level ? null : level;
@@ -5978,11 +6038,12 @@
                 if (entry.level === null && !entry.note) delete this.data.moods[key];
                 this.saveData();
                 this.renderHomeMood();
+                if (this._moodModalKey) this.renderMoodModal();
                 if (this._moodTabActive()) this.renderMoodTracker();
             },
 
-            setMoodNote(value) {
-                const key = this.moodActiveKey();
+            setMoodNote(value, key) {
+                key = key || this.moodActiveKey();
                 const entry = this.moodEnsure(key);
                 entry.note = value;
                 entry.updatedAt = Date.now();
@@ -5990,6 +6051,55 @@
                 this.saveData();
                 // Deliberately does not re-render the input being typed into.
                 if (this._moodTabActive()) this.renderMoodHistory();
+            },
+
+            // Wipes a day entirely — the modal's "Clear day" button.
+            clearMoodDay(key) {
+                if (this.data.moods) delete this.data.moods[key];
+                this.saveData();
+                this.renderHomeMood();
+                if (this._moodModalKey) this.renderMoodModal();
+                if (this._moodTabActive()) this.renderMoodTracker();
+            },
+
+            // Day editor — reached from the Mood tab, where the calendar and the
+            // history list both open it for whichever day was clicked.
+            openMoodModal(key) {
+                if (!key || key > this.todayKey()) return;
+                this._moodModalKey = key;
+                this.renderMoodModal();
+                document.getElementById('mood-modal-overlay').classList.add('active');
+            },
+
+            closeMoodModal() {
+                this._moodModalKey = null;
+                document.getElementById('mood-modal-overlay').classList.remove('active');
+            },
+
+            renderMoodModal() {
+                const key = this._moodModalKey;
+                const body = document.getElementById('mood-modal-body');
+                if (!key || !body) return;
+                const entry = this.moodEntry(key) || { level: null, note: '' };
+                const d = new Date(key + 'T00:00:00');
+                const full = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+                const title = document.getElementById('mood-modal-title');
+                if (title) title.textContent = this.moodDayLabel(key);
+
+                const faces = this.moodFacesHtml(entry, v => `app.setMoodLevel(${v}, '${key}')`);
+                const spend = this.moodDaySpend(key);
+
+                body.innerHTML = `
+                    <div class="mood-modal-date">${this.esc(full)}${spend > 0 ? ' · spent ' + this.esc(this.formatCurrencyLabel(spend)) : ''}</div>
+                    <div class="mood-scale">${faces}</div>
+                    <input class="home-mood-note" style="margin-top:14px;" placeholder="Add a note about this day (optional)"
+                           value="${this.esc(entry.note || '')}" oninput="app.setMoodNote(this.value, '${key}')">
+                    <div class="mood-modal-actions">
+                        <button type="button" class="btn-primary" onclick="app.closeMoodModal()">Done</button>
+                        ${(entry.level || entry.note) ? `<button type="button" class="btn-secondary" onclick="app.clearMoodDay('${key}')">Clear day</button>` : ''}
+                    </div>
+                `;
             },
 
             moodShiftMonth(delta) {
@@ -6037,24 +6147,40 @@
                 }
             },
 
-            // The daily check-in lives on Home only — the Mood tab is read-only
-            // analysis. Faces plus an optional one-line note, nothing else.
-            renderHomeMood() {
-                const el = document.getElementById('home-mood-body');
-                if (!el) return;
-                const key = this.dateKey(new Date());
-                const entry = this.moodEntry(key) || { level: null, note: '' };
-
-                const faces = this.MOOD_LEVELS.map(m => `
+            // Faces for one day. `handler` builds the onclick for a level, so
+            // Home and the day-editor modal can each re-render the right thing.
+            moodFacesHtml(entry, handler) {
+                return this.MOOD_LEVELS.map(m => `
                     <button class="mood-scale-btn${entry.level === m.v ? ' active' : ''}" style="--mood-c:${m.color};"
-                            onclick="app.setMoodLevel(${m.v})" title="${m.label}">
+                            onclick="${handler(m.v)}" title="${m.label}">
                         <span class="mood-face"><span class="mood-mouth ${m.mouth === 'smile' ? '' : m.mouth}"></span></span>
                         <span class="mood-scale-label">${m.label}</span>
                     </button>`).join('');
+            },
+
+            // The daily check-in lives on Home. It opens on today, but the
+            // arrows walk it back so a day you missed can still be logged.
+            renderHomeMood() {
+                const el = document.getElementById('home-mood-body');
+                if (!el) return;
+                const key = this.moodActiveKey();
+                const isToday = key === this.todayKey();
+                const entry = this.moodEntry(key) || { level: null, note: '' };
+
+                const title = document.getElementById('home-mood-title');
+                if (title) title.textContent = isToday ? 'How are you today?' : 'How was that day?';
+
+                const faces = this.moodFacesHtml(entry, v => `app.setMoodLevel(${v})`);
 
                 el.innerHTML = `
+                    <div class="mood-daynav">
+                        <button class="cl-navbtn" onclick="app.moodShiftDay(-1)" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                        <span class="mood-daynav-label">${this.esc(this.moodDayLabel(key))}</span>
+                        <button class="cl-navbtn" onclick="app.moodShiftDay(1)" aria-label="Next day"${isToday ? ' disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+                        ${isToday ? '' : '<button class="mood-daynav-today" onclick="app.moodGoToday()">Back to today</button>'}
+                    </div>
                     <div class="mood-scale">${faces}</div>
-                    <input class="home-mood-note" placeholder="Add a note about today (optional)"
+                    <input class="home-mood-note" placeholder="${isToday ? 'Add a note about today (optional)' : 'Add a note about this day (optional)'}"
                            value="${this.esc(entry.note || '')}" oninput="app.setMoodNote(this.value)">
                 `;
             },
@@ -6070,7 +6196,7 @@
                 const first = new Date(year, month, 1);
                 const lead = (first.getDay() + 6) % 7; // weeks start Monday
                 const daysInMonth = new Date(year, month + 1, 0).getDate();
-                const todayKey = this.dateKey(new Date());
+                const todayKey = this.todayKey();
                 const activeKey = this.moodActiveKey();
 
                 let html = '';
@@ -6082,15 +6208,18 @@
                     const future = key > todayKey;
                     const cls = ['mood-cell'];
                     if (lvl) cls.push('filled');
-                    if (key === activeKey) cls.push('today');
+                    if (key === todayKey) cls.push('today');
+                    if (key === activeKey && activeKey !== todayKey) cls.push('picked');
                     if (future) cls.push('future');
                     const style = lvl ? ` style="background:${lvl.color};"` : '';
                     const spend = this.moodDaySpend(key);
                     const bits = [lvl ? lvl.label : 'No entry'];
                     if (spend > 0) bits.push('spent ' + this.formatCurrencyLabel(spend));
                     if (entry && entry.note) bits.push(entry.note.slice(0, 60));
-                    // Read-only: the check-in itself lives on the Home tab.
-                    html += `<div class="${cls.join(' ')}"${style} title="${this.esc(bits.join(' · '))}">${day}</div>`;
+                    if (!future) bits.push(entry && entry.level ? 'click to edit' : 'click to log');
+                    // Date keys are 'YYYY-MM-DD', so they are safe inline.
+                    const click = future ? '' : ` onclick="app.openMoodModal('${key}')"`;
+                    html += `<div class="${cls.join(' ')}"${style} title="${this.esc(bits.join(' · '))}"${click}>${day}</div>`;
                 }
                 grid.innerHTML = html;
 
@@ -6780,7 +6909,7 @@
                 const moods = this.data.moods || {};
                 const keys = Object.keys(moods).filter(k => moods[k] && (moods[k].level || moods[k].note)).sort().reverse().slice(0, 40);
                 if (!keys.length) {
-                    el.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);padding:6px 0;">No check-ins yet — pick a face above to log today.</div>';
+                    el.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);padding:6px 0;">No check-ins yet — log today on Home, or click a day in the calendar.</div>';
                     return;
                 }
                 el.innerHTML = keys.map(k => {
@@ -6789,7 +6918,7 @@
                     const d = new Date(k + 'T00:00:00');
                     const dateLabel = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
                     const spent = this.moodDaySpend(k);
-                    return `<div class="mood-hist-row">
+                    return `<div class="mood-hist-row clickable" onclick="app.openMoodModal('${k}')" title="Edit this day">
                         <span class="mood-hist-dot" style="background:${m ? m.color : 'var(--surface-3)'}"></span>
                         <span class="mood-hist-date">${this.esc(dateLabel)}</span>
                         <span class="mood-hist-label">${this.esc(m ? m.label : '—')}</span>
