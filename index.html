@@ -12210,6 +12210,17 @@
 
             async cloudInit() {
                 try { this._cloudDirty = new Set(JSON.parse(localStorage.getItem('lmDirtySections') || '[]')); } catch (e) { this._cloudDirty = new Set(); }
+                // Recovery hook: a data file restored by hand can carry
+                // cloudForcePush: ['settings', …]. Those sections are queued as
+                // local edits, so this device's copy is uploaded over the cloud
+                // instead of the cloud copy being pulled over it. Used once,
+                // then removed (before the snapshot, so it never syncs).
+                if (Array.isArray(this.data.cloudForcePush)) {
+                    const known = Object.keys(this.cloudSectionKeys());
+                    this.data.cloudForcePush.forEach(t => { if (known.includes(t)) this._cloudDirty.add(t); });
+                    delete this.data.cloudForcePush;
+                    this.cloudPersistDirty();
+                }
                 // Baseline snapshot = current local state, so later edits can be
                 // diffed into per-section dirty flags even before any push.
                 const map = this.cloudSectionKeys();
@@ -12286,6 +12297,18 @@
                     return;
                 }
 
+                // Safety rail 3: a device holding nothing of its own (a phone or
+                // browser opened for the first time) never pushes. Anything it
+                // queued before signing in (the tutorial's "done" flag, default
+                // settings, layout) would otherwise win over the cloud, and the
+                // `settings` catch-all carries the trading journal, so a fresh
+                // device's empty defaults wiped every trade once (2026-12-11).
+                if (this._cloudDirty.size && !this.dataLooksNonEmpty(this.data)) {
+                    console.warn('Empty device: dropped its unsynced sections, cloud wins:', [...this._cloudDirty].join(', '));
+                    this._cloudDirty.clear();
+                    this.cloudPersistDirty();
+                }
+
                 let changed = false;
                 const rescued = [];
                 tables.forEach(t => {
@@ -12302,7 +12325,19 @@
                         rescued.push(t);
                         return;
                     }
-                    Object.keys(rows[t]).forEach(k => { this.data[k] = rows[t][k]; });
+                    // Safety rail 4, per key: rail 2 can't see inside a section
+                    // that still has some content, like the `settings` catch-all
+                    // (settings object + trades + reviews + layouts). An empty
+                    // value in the cloud (empty list or object) never replaces a
+                    // key this device has content in; local wins and is uploaded.
+                    // Trade-off, as with rail 2: emptying a list on one device
+                    // doesn't spread to the others.
+                    let keptLocal = false;
+                    Object.keys(rows[t]).forEach(k => {
+                        if (!this.valueHasContent(rows[t][k]) && this.valueHasContent(this.data[k])) { keptLocal = true; return; }
+                        this.data[k] = rows[t][k];
+                    });
+                    if (keptLocal) { this._cloudDirty.add(t); rescued.push(t); }
                     changed = true;
                 });
                 if (rescued.length) {
@@ -12324,12 +12359,14 @@
             // table can't quietly erase its local counterpart.
             sectionHasContent(sec) {
                 if (!sec || typeof sec !== 'object') return false;
-                return Object.values(sec).some(v => {
-                    if (v == null || v === '' || v === false) return false;
-                    if (Array.isArray(v)) return v.length > 0;
-                    if (typeof v === 'object') return Object.keys(v).length > 0;
-                    return true;
-                });
+                return Object.values(sec).some(v => this.valueHasContent(v));
+            },
+
+            valueHasContent(v) {
+                if (v == null || v === '' || v === false) return false;
+                if (Array.isArray(v)) return v.length > 0;
+                if (typeof v === 'object') return Object.keys(v).length > 0;
+                return true;
             },
 
             // Does a data object contain anything a user would miss? Used to
