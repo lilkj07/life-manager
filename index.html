@@ -1407,6 +1407,7 @@
                     <button class="tab-btn nav-item" data-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> <span>Dashboard</span></button>
                     <button class="tab-btn nav-item" data-tab="income"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> <span>Income</span></button>
                     <button class="tab-btn nav-item" data-tab="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg> <span>Expenses</span></button>
+                    <button class="tab-btn nav-item" data-tab="budget"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg> <span>Budget</span></button>
                     <button class="tab-btn nav-item" data-tab="trading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v4"/><rect x="7" y="9" width="4" height="6" rx="1"/><path d="M9 15v2"/><path d="M17 3v2"/><rect x="15" y="5" width="4" height="8" rx="1"/><path d="M17 13v3"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/></svg> <span>Trading</span></button>
                     <button class="tab-btn nav-item" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v3"/><path d="M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg> <span>Setup</span></button>
                 </div>
@@ -2350,12 +2351,50 @@
                 .home-status-dot.fresh { background:#4CAF7D; }
                 .home-status-dot.stale { background:#D9A94A; }
 
+                /* ── Budget ── */
+                .bud-month { display:flex; align-items:center; gap:8px; }
+                .bud-month > span { min-width:120px; text-align:center; font-size:14px; font-weight:700; }
+                .bud-month .fin-add-btn { margin-left:8px; }
+                .bud-tiles { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+                .bud-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px 20px; margin-bottom:14px; }
+                .bud-tiles .bud-card { margin:0; }
+                .bud-card.main { background:var(--accent-soft); border-color:var(--accent-border); }
+                .bud-card.main .bud-muted { color:var(--accent-dark); }
+                .bud-muted { font-size:12px; color:var(--text-muted); }
+                .bud-value { font-size:26px; font-weight:800; margin:4px 0; color:var(--text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+                .bud-value.pos { color:var(--viv-green); } .bud-value.neg { color:var(--viv-red); }
+                .bud-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+                .bud-title { font-size:15px; font-weight:700; color:var(--text); }
+                .bud-row { display:grid; grid-template-columns:130px minmax(0,1fr) 190px; gap:18px; align-items:center; padding:12px 0; border-top:1px solid var(--border); }
+                .bud-name { font-size:14px; font-weight:600; color:var(--text); }
+                .bud-left.over { color:var(--viv-red); font-weight:700; }
+                .bud-track { position:relative; height:9px; border-radius:999px; background:var(--surface-3); margin-bottom:6px; }
+                .bud-fill { display:block; height:100%; border-radius:999px; background:var(--accent); }
+                .bud-fill.fast { background:var(--viv-orange); } .bud-fill.over { background:var(--viv-red); }
+                .bud-now { position:absolute; top:-4px; width:2px; height:17px; background:var(--text-2); }
+                .bud-limit { display:flex; align-items:center; justify-content:flex-end; gap:8px; font-size:13px; color:var(--text-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+                .bud-input { width:92px; padding:7px 9px; border-radius:9px; border:1px solid var(--border-2); background:var(--surface-2); color:var(--text); font-size:13px; font-weight:600; text-align:right; }
+                .bud-input { -moz-appearance:textfield; appearance:textfield; }
+                .bud-input::-webkit-inner-spin-button, .bud-input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+                .bud-input:focus { outline:none; border-color:var(--accent); }
+                .bud-goal { display:flex; align-items:center; gap:8px; }
+                .bud-leak { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--border); font-size:14px; color:var(--text); }
+                .bud-leak b { font-variant-numeric:tabular-nums; }
+                .bud-remind { padding:10px 12px; border-radius:10px; margin-bottom:10px; font-size:13px; font-weight:600; background:var(--accent-soft); color:var(--accent-dark); }
+                .bud-remind.fast { background:rgba(245,158,11,0.16); color:var(--text); }
+                .bud-remind.over { background:rgba(239,83,80,0.18); color:var(--text); }
+                .bud-oneoff { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-2); cursor:pointer; margin-bottom:14px; }
+                .bud-tag { display:inline-block; margin-left:8px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:700; background:var(--surface-2); color:var(--text-muted); }
+                .bud-mini { margin-top:10px; }
+                .bud-mini > div:first-child { display:flex; justify-content:space-between; font-size:12px; color:var(--text-2); margin-bottom:5px; }
+                .bud-mini .bud-track { height:6px; margin:0; }
+
                 /* Four cards placed by grid-template-areas; each design preset
                    picks a different arrangement via [data-home-layout] on <html>. */
                 .home-grid {
                     display:grid; gap:16px; align-items:start; margin-bottom:16px;
                     grid-template-columns:minmax(300px, 380px) 1fr;
-                    grid-template-areas:"agenda clock" "mood mood" "finance news" "subs news" "trading news";
+                    grid-template-areas:"agenda clock" "mood mood" "finance news" "budget news" "subs news" "trading news";
                 }
                 .home-area-agenda { grid-area:agenda; }
                 .home-area-finance { grid-area:finance; }
@@ -2364,6 +2403,7 @@
                 .home-area-subs { grid-area:subs; }
                 .home-area-mood { grid-area:mood; }
                 .home-area-trading { grid-area:trading; }
+                .home-area-budget { grid-area:budget; }
 
                 /* Tower: full-width giant clock on top */
                 [data-home-layout="tower"] .home-grid {
@@ -2778,6 +2818,13 @@
                                         <button class="home-card-link" onclick="app.switchTab('more')">Manage &rarr;</button>
                                     </div>
                                     <div id="home-subs-list"></div>
+                                </div>
+                                <div class="home-card home-area-budget" data-lm-group="home" data-lm-key="budget">
+                                    <div class="home-card-head">
+                                        <span class="home-card-title"><span class="icon-chip chip-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>Budget</span>
+                                        <button class="home-card-link" onclick="app.switchTab('budget')">Open &rarr;</button>
+                                    </div>
+                                    <div id="home-budget-body"></div>
                                 </div>
                                 <div class="home-card home-area-trading" data-lm-group="home" data-lm-key="trading">
                                     <div class="home-card-head">
@@ -3224,6 +3271,31 @@
                                     <tbody id="expense-table-body"></tbody>
                                 </table>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" data-tab="budget">
+                        <div class="page-header">
+                            <div class="page-header-left">
+                                <div class="page-title">Budget</div>
+                                <div class="page-subtitle">What you can still spend this month</div>
+                            </div>
+                            <div class="bud-month">
+                                <button class="cl-navbtn" onclick="app.budgetStepMonth(-1)" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                                <span id="bud-month-label"></span>
+                                <button class="cl-navbtn" id="bud-next" onclick="app.budgetStepMonth(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+                                <button class="fin-add-btn" onclick="app.openAddEntryModal('expense')">+ Add Expense</button>
+                            </div>
+                        </div>
+                        <div class="bud-tiles" id="bud-tiles"></div>
+                        <div class="bud-card">
+                            <div class="bud-head"><span class="bud-title">Monthly limits</span><span class="bud-muted" id="bud-pace"></span></div>
+                            <div id="bud-rows"></div>
+                            <div class="bud-muted" id="bud-oneoffs"></div>
+                        </div>
+                        <div class="bud-card">
+                            <div class="bud-head"><span class="bud-title">Where it leaks</span><span class="bud-muted">Repeat purchases, last 90 days</span></div>
+                            <div id="bud-leaks"></div>
                         </div>
                     </div>
 
@@ -3800,6 +3872,8 @@
                             <option value="Other">Other</option>
                         </select>
                     </div>
+                    <div class="bud-remind" id="entry-budget" aria-live="polite" style="display:none;"></div>
+                    <label class="bud-oneoff"><input type="checkbox" id="entry-oneoff"> One-off, keep out of my budget</label>
                 </div>
 
                 <div class="form-group" style="position: relative;">
@@ -4658,6 +4732,10 @@
                     this.saveEntry();
                 });
 
+                ['entry-date', 'entry-amount', 'entry-currency', 'entry-category', 'entry-oneoff'].forEach(id => {
+                    document.getElementById(id).addEventListener('input', () => this.renderEntryBudget());
+                });
+
                 const descInput = document.getElementById('entry-description');
                 const listEl = document.getElementById('autocomplete-list');
 
@@ -4719,6 +4797,7 @@
                     } catch (e) { console.error('Error updating expense view on view change', e); }
                     try { this.updateExchangeDisplay(); } catch (e) { console.error(e); }
                     try { this.renderHomeSnapshot(); } catch (e) { console.error('Error updating home snapshot on view change', e); }
+                    try { this.refreshBudget(); } catch (e) { console.error('Error updating budget on view change', e); }
                 };
                 const audBtn = document.getElementById('view-aud');
                 const thbBtn = document.getElementById('view-thb');
@@ -4738,6 +4817,7 @@
                 this.updateDashboard();
                 this.updateIncomeTable();
                 this.updateExpenseTable();
+                this.refreshBudget();
             },
 
             switchModule(module) {
@@ -4797,6 +4877,8 @@
                     this.updateIncomeTable();
                 } else if (tabName === 'expenses') {
                     this.updateExpenseTable();
+                } else if (tabName === 'budget') {
+                    this.renderBudget();
                 } else if (tabName === 'checklist') {
                     this.renderChecklist();
                 } else if (tabName === 'goals-pool') {
@@ -4821,6 +4903,9 @@
             },
 
             openAddEntryModal(type) {
+                // A cancelled edit must not leave its id behind: the next new
+                // entry would overwrite the one that was being edited.
+                this.editingEntryId = null;
                 document.getElementById('entry-modal-overlay').classList.add('active');
                 if (type) this.selectEntryType(type);
                 // Default the date to the last one entered this session (or today), so
@@ -4828,9 +4913,11 @@
                 // editIncome/editExpense overwrite this with the entry's own date afterwards.
                 const dateEl = document.getElementById('entry-date');
                 if (dateEl) dateEl.value = this.lastEntryDate || new Date().toISOString().split('T')[0];
+                this.renderEntryBudget();
             },
 
             closeAddEntryModal() {
+                this.editingEntryId = null;
                 document.getElementById('entry-modal-overlay').classList.remove('active');
                 document.getElementById('entry-form').reset();
                 document.getElementById('type-selection').style.display = 'grid';
@@ -4884,7 +4971,9 @@
                 document.getElementById('entry-account').value = entry.account;
                 document.getElementById('entry-category').value = entry.category;
                 document.getElementById('entry-description').value = entry.description || '';
+                document.getElementById('entry-oneoff').checked = !!entry.oneOff;
                 this.editingEntryId = id;
+                this.renderEntryBudget();
             },
 
             setDefaultDate() {
@@ -4922,10 +5011,12 @@
                     }
                 } else {
                     const category = document.getElementById('entry-category').value;
+                    // One-offs stay out of the Budget tab's limits (undefined = not saved)
+                    const oneOff = document.getElementById('entry-oneoff').checked || undefined;
                     if (this.editingEntryId) {
                         const idx = this.data.expenses.findIndex(e => e.id === this.editingEntryId);
                         if (idx !== -1) {
-                            this.data.expenses[idx] = Object.assign({}, this.data.expenses[idx], { date, amount, currency, account, category, description });
+                            this.data.expenses[idx] = Object.assign({}, this.data.expenses[idx], { date, amount, currency, account, category, description, oneOff });
                         }
                         this.editingEntryId = null;
                     } else {
@@ -4936,7 +5027,8 @@
                             currency,
                             account,
                             category,
-                            description
+                            description,
+                            oneOff
                         });
                     }
                 }
@@ -4950,6 +5042,7 @@
                 this.updateIncomeTable();
                 this.updateExpenseTable();
                 this.populateMonthSelectors();
+                this.refreshBudget();
             },
 
             // delete confirmation flow
@@ -5569,7 +5662,7 @@
                             <td>${this.finCatChip(entry.category)}</td>
                             <td>${this.finAcctChip(entry.account)}</td>
                             <td>${this.finAmountCell(entry, -1)}</td>
-                            <td class="fin-desc-cell" title="${this.esc(entry.description || '')}">${this.esc(entry.description || '—')}</td>
+                            <td class="fin-desc-cell" title="${this.esc(entry.description || '')}">${this.esc(entry.description || '—')}${entry.oneOff ? '<span class="bud-tag">One-off</span>' : ''}</td>
                             <td>${this.finActionBtns('Expense', entry.id)}</td>`;
                         tbody.appendChild(row);
                     });
@@ -5631,6 +5724,259 @@
                 this.updateExpenseTable();
             },
 
+            // ══ BUDGET ═════════════════════════════════════════════════════
+            // data.budget = { currency, limits: { category: amount }, savingsGoal }.
+            // Left unset until the first edit, so a fresh device never pushes
+            // defaults; it syncs through the `settings` catch-all. One set of
+            // limits applies to every month and nothing rolls over. Expenses
+            // flagged `oneOff` don't count against limits, but they do count
+            // in the savings figure, because the money is still gone.
+            BUDGET_CATS: ['Food', 'Shopping', 'Transport', 'Health', 'Subscriptions', 'Entertainment', 'Other', 'Utilities'],
+            BUDGET_BILLS: ['Subscriptions', 'Utilities'],   // paid in one go, so never "too fast"
+            BUDGET_START: {
+                currency: 'THB', savingsGoal: 3000,
+                limits: { Food: 8500, Shopping: 3000, Transport: 2000, Health: 1500, Subscriptions: 1300, Entertainment: 1500, Other: 1000, Utilities: 600 }
+            },
+            budgetMonth: null,   // 'YYYY-MM' on screen; null = the current month
+
+            // Limits and goal in the currency on screen
+            budgetNow() {
+                const b = this.data.budget || this.BUDGET_START;
+                const conv = (v) => this.formatAmountForDisplay(Number(v) || 0, b.currency);
+                const limits = {};
+                this.BUDGET_CATS.forEach(c => { limits[c] = conv((b.limits || {})[c]); });
+                return { limits, goal: conv(b.savingsGoal) };
+            },
+
+            // Whole amounts in baht; cents only matter for small AUD figures
+            fmtBud(v) {
+                const cur = this.data.activeCurrency || 'AUD';
+                const n = Math.abs(Number(v) || 0);
+                const d = cur === 'AUD' && n < 100 ? 2 : 0;
+                const s = n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+                return `${v < 0 && Number(s.replace(/,/g, '')) ? '−' : ''}${cur === 'AUD' ? 'A$' : '฿'}${s}`;
+            },
+
+            // Everything the budget views show for one month. skipId leaves out
+            // the entry being edited, so the reminder doesn't count it twice.
+            budgetStats(month, skipId) {
+                const today = this.todayKey(), cur = today.slice(0, 7);
+                const m = month || cur;
+                const [y, mo] = m.split('-').map(Number);
+                const days = new Date(y, mo, 0).getDate();
+                const { limits, goal } = this.budgetNow();
+                const spent = {}; this.BUDGET_CATS.forEach(c => { spent[c] = 0; });
+                let total = 0, oneOffs = 0, todaySpend = 0, income = 0;
+                (this.data.expenses || []).forEach(e => {
+                    const date = String(e.date || '');
+                    if (date.slice(0, 7) !== m || e.id === skipId) return;
+                    const v = this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
+                    if (e.oneOff) { oneOffs += v; return; }
+                    spent[e.category in spent ? e.category : 'Other'] += v;
+                    total += v;
+                    if (date.slice(0, 10) === today) todaySpend += v;
+                });
+                (this.data.income || []).forEach(e => {
+                    if (String(e.date || '').slice(0, 7) === m) income += this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
+                });
+                const limit = this.BUDGET_CATS.reduce((a, c) => a + limits[c], 0);
+                const left = limit - total;
+                const isNow = m === cur, day = Number(today.slice(8, 10));
+                const daysLeft = isNow ? days - day + 1 : 0;   // today included
+                // Today's share is set by what was left this morning, so
+                // spending now lowers today's figure and not just tomorrow's.
+                const perDay = isNow ? Math.max(0, (left + todaySpend) / daysLeft) : 0;
+                const toSunday = Math.min(daysLeft, 7 - (new Date(y, mo - 1, day).getDay() + 6) % 7);
+                return {
+                    month: m, isNow, isPast: m < cur, days, daysLeft, pace: isNow ? day / days : 1, limits, goal, spent, total, oneOffs, income,
+                    limit, left, today: perDay - todaySpend, week: perDay * toSunday - todaySpend,
+                    net: income - total - oneOffs
+                };
+            },
+
+            // '' = fine, 'fast' = ahead of the month, 'over' = past the limit
+            budgetTone(s, cat) {
+                const spent = s.spent[cat], limit = s.limits[cat];
+                if (spent > limit + 0.005) return 'over';
+                return s.isNow && spent > 0 && spent / limit > s.pace && !this.BUDGET_BILLS.includes(cat) ? 'fast' : '';
+            },
+
+            // Average per month over the three full months before this one
+            budgetUsual() {
+                const [y, m] = this.todayKey().split('-').map(Number);
+                const keys = [1, 2, 3].map(n => { const d = new Date(y, m - 1 - n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+                const seen = new Set(), sum = {};
+                (this.data.expenses || []).forEach(e => {
+                    const k = String(e.date || '').slice(0, 7);
+                    if (!keys.includes(k)) return;
+                    seen.add(k);
+                    if (e.oneOff) return;
+                    const c = this.BUDGET_CATS.includes(e.category) ? e.category : 'Other';
+                    sum[c] = (sum[c] || 0) + this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
+                });
+                Object.keys(sum).forEach(c => { sum[c] /= seen.size; });
+                return sum;
+            },
+
+            budgetLeaks() {
+                const d = new Date(); d.setDate(d.getDate() - 90);
+                const from = this.dateKey(d), today = this.todayKey(), groups = {};
+                (this.data.expenses || []).forEach(e => {
+                    const name = String(e.description || '').trim();
+                    const date = String(e.date || '');
+                    if (!name || e.oneOff || this.BUDGET_BILLS.includes(e.category) || date < from || date > today) return;
+                    const k = e.category + '|' + name.toLowerCase();
+                    const g = groups[k] = groups[k] || { name, cat: e.category, n: 0, sum: 0 };
+                    g.n++; g.sum += this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
+                });
+                return Object.values(groups).filter(g => g.n >= 4).sort((a, b) => b.sum - a.sum).slice(0, 6);
+            },
+
+            budgetStepMonth(delta) {
+                const [y, m] = (this.budgetMonth || this.todayKey().slice(0, 7)).split('-').map(Number);
+                const d = new Date(y, m - 1 + delta, 1);
+                const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                const cur = this.todayKey().slice(0, 7);
+                this.budgetMonth = k >= cur ? null : k;
+                this.renderBudget();
+            },
+
+            // cat = a category, or 'goal' for the savings goal
+            setBudgetValue(cat, raw) {
+                const v = Number(raw);
+                if (String(raw).trim() === '' || !isFinite(v) || v < 0) {
+                    this.showToast('Enter an amount of 0 or more', 'error');
+                } else {
+                    const b = JSON.parse(JSON.stringify(this.data.budget || this.BUDGET_START));
+                    const stored = this.convertAmount(v, this.data.activeCurrency || 'AUD', b.currency);
+                    if (cat === 'goal') b.savingsGoal = stored;
+                    else b.limits = Object.assign({}, b.limits, { [cat]: stored });
+                    this.data.budget = b;
+                    this.saveData();
+                }
+                // Redraw after focus has moved on, then put it back where it went
+                setTimeout(() => {
+                    const id = (document.activeElement || {}).id;
+                    this.refreshBudget();
+                    const el = id && document.getElementById(id);
+                    if (el && el !== document.activeElement && el.classList.contains('bud-input')) { el.focus(); el.select(); }
+                }, 0);
+            },
+
+            refreshBudget() {
+                this.renderBudget();
+                this.renderHomeBudget();
+                const pl = document.getElementById('pl-budget');
+                if (pl) pl.outerHTML = this.budgetPhoneHtml();
+            },
+
+            renderBudget() {
+                const tiles = document.getElementById('bud-tiles');
+                if (!tiles) return;
+                const s = this.budgetStats(this.budgetMonth), f = (v) => this.fmtBud(v);
+                const [y, m] = s.month.split('-').map(Number);
+                const inputVal = (v) => Math.round(v * 100) / 100;
+                document.getElementById('bud-month-label').textContent = new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+                document.getElementById('bud-next').disabled = s.isNow;
+                const dayWord = (n) => `${n} day${n === 1 ? '' : 's'}`;
+
+                const main = s.isNow
+                    ? `<div class="bud-muted">${s.today < 0 ? 'Over today’s share' : 'Safe to spend today'}</div>
+                       <div class="bud-value${s.today < 0 ? ' neg' : ''}" id="bud-today">${f(Math.abs(s.today))}</div>
+                       <div class="bud-muted">${f(Math.max(0, s.week))} until Sunday · ${dayWord(s.daysLeft)} left</div>`
+                    : `<div class="bud-muted">Finished the month</div>
+                       <div class="bud-value ${s.left < 0 ? 'neg' : 'pos'}">${f(Math.abs(s.left))} ${s.left < 0 ? 'over' : 'under'}</div>
+                       <div class="bud-muted">Against your current limits</div>`;
+                tiles.innerHTML = `
+                    <div class="bud-card main">${main}</div>
+                    <div class="bud-card">
+                        <div class="bud-muted">${s.left < 0 ? 'Over budget' : s.isNow ? 'Left this month' : 'Left over'}</div>
+                        <div class="bud-value${s.left < 0 ? ' neg' : ''}">${f(Math.abs(s.left))}</div>
+                        <div class="bud-muted">${f(s.total)} of ${f(s.limit)} used</div>
+                    </div>
+                    <div class="bud-card">
+                        <div class="bud-muted bud-goal"><label for="bud-in-goal">Saved ${s.isNow ? 'so far' : 'that month'}, goal</label><input class="bud-input" id="bud-in-goal" type="number" min="0" step="any" value="${inputVal(s.goal)}" onchange="app.setBudgetValue('goal', this.value)"></div>
+                        <div class="bud-value ${s.net < 0 ? 'neg' : s.net >= s.goal ? 'pos' : ''}">${f(s.net)}</div>
+                        <div class="bud-muted">In ${f(s.income)}, out ${f(s.total + s.oneOffs)}</div>
+                    </div>`;
+
+                document.getElementById('bud-pace').textContent = s.isNow ? `Line = today, ${Math.round(s.pace * 100)}% through the month` : '';
+                const usual = this.budgetUsual();
+                document.getElementById('bud-rows').innerHTML = this.BUDGET_CATS.map(c => {
+                    const spent = s.spent[c], limit = s.limits[c], left = limit - spent, tone = this.budgetTone(s, c);
+                    const pct = limit > 0 ? spent / limit * 100 : (spent > 0 ? 100 : 0);
+                    return `<div class="bud-row">
+                        <div><div class="bud-name">${c}</div><div class="bud-muted bud-left${tone === 'over' ? ' over' : ''}">${tone === 'over' ? f(-left) + ' over' : f(left) + ' left'}</div></div>
+                        <div class="bud-bar">
+                            <div class="bud-track"><span class="bud-fill ${tone}" style="width:${Math.min(100, pct).toFixed(1)}%;"></span>${s.isNow ? `<span class="bud-now" style="left:${(s.pace * 100).toFixed(1)}%;"></span>` : ''}</div>
+                            <div class="bud-muted">${limit > 0 ? Math.round(pct) + '% used' : 'No limit set'}${tone === 'fast' ? ` with ${dayWord(s.daysLeft)} left` : ''}${usual[c] ? ` · usually ${f(usual[c])}` : ''}</div>
+                        </div>
+                        <div class="bud-limit"><span>${f(spent)} /</span><input class="bud-input" id="bud-in-${c}" type="number" min="0" step="any" value="${inputVal(limit)}" aria-label="${c} monthly limit" onchange="app.setBudgetValue('${c}', this.value)"></div>
+                    </div>`;
+                }).join('');
+                document.getElementById('bud-oneoffs').textContent = s.oneOffs ? `One-offs this month: ${f(s.oneOffs)}, not counted in the limits` : '';
+
+                const leaks = this.budgetLeaks();
+                document.getElementById('bud-leaks').innerHTML = leaks.length ? leaks.map(g => `
+                    <div class="bud-leak"><span>${this.esc(g.name.charAt(0).toUpperCase() + g.name.slice(1))} <span class="bud-muted">${this.esc(g.cat)} · ${g.n} times, about ${f(g.sum / g.n)} each</span></span><b>${f(g.sum)}</b></div>`).join('')
+                    : '<div class="bud-muted">Nothing yet. Purchases with the same description show up here after four times.</div>';
+            },
+
+            // Home: today's figure plus the three limits closest to running out
+            renderHomeBudget() {
+                const el = document.getElementById('home-budget-body');
+                if (!el) return;
+                const s = this.budgetStats(), f = (v) => this.fmtBud(v);
+                const use = (c) => s.limits[c] > 0 ? s.spent[c] / s.limits[c] : (s.spent[c] > 0 ? 9 : 0);
+                const top = this.BUDGET_CATS.filter(c => s.spent[c] > 0 && !this.BUDGET_BILLS.includes(c)).sort((a, b) => use(b) - use(a)).slice(0, 3);
+                el.innerHTML = `
+                    <div class="bud-muted">${s.today < 0 ? 'Over today’s share' : 'Safe to spend today'}</div>
+                    <div class="bud-value${s.today < 0 ? ' neg' : ''}" style="margin:2px 0;">${f(Math.abs(s.today))}</div>` +
+                    top.map(c => {
+                        const left = s.limits[c] - s.spent[c], tone = this.budgetTone(s, c);
+                        return `<div class="bud-mini"><div><span>${c}</span><span>${tone === 'over' ? f(-left) + ' over' : f(left) + ' left'}</span></div>
+                            <div class="bud-track"><span class="bud-fill ${tone}" style="width:${Math.min(100, use(c) * 100).toFixed(1)}%;"></span></div></div>`;
+                    }).join('');
+            },
+
+            budgetPhoneHtml() {
+                const hidden = (this.data.settings && this.data.settings.hiddenTabs) || [];
+                if (hidden.includes('budget')) return '';
+                const s = this.budgetStats(), food = s.limits.Food - s.spent.Food;
+                return `<button class="pl-budget" id="pl-budget" onclick="app.mobileGo('budget')">
+                    <span><span class="bud-muted">${s.today < 0 ? 'Over today’s share' : 'Safe to spend today'}</span><b>${this.fmtBud(Math.abs(s.today))}</b></span>
+                    <span class="bud-muted">Food: ${this.fmtBud(Math.abs(food))} ${food < 0 ? 'over' : 'left'}</span></button>`;
+            },
+
+            // The line under Category while logging an expense
+            renderEntryBudget() {
+                const el = document.getElementById('entry-budget');
+                if (!el) return;
+                const val = (id) => document.getElementById(id).value;
+                const cat = val('entry-category'), date = val('entry-date');
+                el.style.display = 'none';
+                if (!cat || !date || !this.BUDGET_CATS.includes(cat)) return;
+                let text, tone = '';
+                if (document.getElementById('entry-oneoff').checked) {
+                    text = 'One-off: this won’t count against your ' + cat + ' limit';
+                } else {
+                    const s = this.budgetStats(date.slice(0, 7), this.editingEntryId || undefined);
+                    const amount = Number(val('entry-amount')) || 0;
+                    const cur = val('entry-currency') || this.data.activeCurrency || 'AUD';
+                    s.spent[cat] += this.formatAmountForDisplay(amount, cur);
+                    const left = s.limits[cat] - s.spent[cat];
+                    tone = this.budgetTone(s, cat);
+                    if (tone === 'over') text = `${amount ? 'This puts ' + cat : cat + ' is'} ${this.fmtBud(-left)} over its limit`;
+                    else {
+                        text = `${cat}${amount ? ' after this' : ''}: ${this.fmtBud(left)} left`;
+                        if (s.isNow) text += ` for ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'}` + (this.BUDGET_BILLS.includes(cat) || s.daysLeft < 2 ? '' : `, about ${this.fmtBud(left / s.daysLeft)} a day`);
+                    }
+                }
+                el.textContent = text;
+                el.className = 'bud-remind ' + tone;
+                el.style.display = 'block';
+            },
+
             deleteExpense(id) {
                 const entry = this.data.expenses.find(e => e.id === id);
                 const label = entry ? (entry.description || entry.category || 'expense entry') : 'expense entry';
@@ -5639,6 +5985,7 @@
                     this.saveData();
                     this.updateExpenseTable();
                     this.updateDashboard();
+                    this.refreshBudget();
                 };
                 this.openConfirmDelete(cb, label);
             },
@@ -8050,6 +8397,7 @@
                             <span>Quick note</span>
                         </button>
                     </div>
+                    ${this.budgetPhoneHtml()}
                     <div class="pl-label">All tabs</div>
                     <div class="pl-grid">` +
                     tabs.map(t =>
@@ -9065,6 +9413,7 @@
             // when the generic 12×6 slot would cut its content off.
             FREE_NEW_CARD_SIZE: {
                 trading: { w: 8, h: 8 },
+                budget: { w: 6, h: 7 },
             },
 
             applyFreeBoard(name) {
@@ -9677,6 +10026,7 @@
                 this.renderHomeSubscriptions();
                 this.renderHomeMood();
                 this.renderHomeTrading();
+                this.renderHomeBudget();
             },
 
             // This-month expense donut for the Home Finance card — same shape
@@ -13545,6 +13895,7 @@
         .home-grid > .home-area-agenda  { order:2 !important; }
         .home-grid > .home-area-mood    { order:3 !important; }
         .home-grid > .home-area-finance { order:4 !important; }
+        .home-grid > .home-area-budget  { order:4 !important; }
         .home-grid > .home-area-subs    { order:5 !important; }
         .home-grid > .home-area-news    { order:6 !important; }
         .home-card { padding:14px 16px; }
@@ -13630,6 +13981,19 @@
         .pl-tile svg { width:20px; height:20px; flex-shrink:0; color:var(--accent-dark); }
         .pl-tile span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .pl-tile:active { background:var(--accent-soft); border-color:var(--accent-border); }
+        .pl-budget { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; text-align:left; padding:14px 16px; margin-bottom:18px; border-radius:14px; background:var(--surface); border:1px solid var(--border); color:var(--text); }
+        .pl-budget b { display:block; font-size:20px; margin-top:2px; }
+        .bud-tiles { grid-template-columns:1fr 1fr; gap:10px; }
+        .bud-tiles .main { grid-column:1 / -1; }
+        .bud-card { padding:14px 16px; }
+        .bud-tiles .bud-value { font-size:20px; } .bud-tiles .main .bud-value { font-size:28px; }
+        .bud-row { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; }
+        .bud-row .bud-bar { grid-column:1 / -1; order:3; }
+        .bud-month { flex-wrap:wrap; width:100%; }
+        .bud-month > span { flex:1; }
+        .bud-month .fin-add-btn { margin-left:0; width:100%; }
+        .bud-goal { justify-content:space-between; }
+        .bud-goal .bud-input { width:72px; }
 
         /* ── 3d. Type scale: numbers sized for 170–355px cards ──────────
            The desktop sizes assume cards 2–3× wider; long currency amounts
