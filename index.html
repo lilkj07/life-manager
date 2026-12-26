@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Life Manager">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <script>try{var _t=localStorage.getItem('lmTheme')||'light';document.documentElement.setAttribute('data-theme',/dark$/.test(_t)?'dark':'light');document.documentElement.setAttribute('data-accent',localStorage.getItem('lmAccent')||'blue');}catch(e){}</script>
+    <script>try{var _t=localStorage.getItem('lmTheme')||'light';document.documentElement.setAttribute('data-theme',/dark$/.test(_t)?'dark':'light');var _l=JSON.parse(localStorage.getItem('lmLight')||'null');if(_l&&_l.mode===document.documentElement.getAttribute('data-theme'))document.documentElement.style.cssText=_l.css;}catch(e){}</script>
     <!-- Supabase JS (CDN, no npm). If this fails to load — e.g. launching the
          desktop app with no internet — window.supabase stays undefined and the
          app runs in local-only mode off localStorage / the data file. -->
@@ -20,12 +20,11 @@
     <script src="vendor/chart.umd.js"></script>
     <style>
         /* ── Palette: one neutral light + one neutral dark, plus an accent ──
-           <html data-theme="light|dark" data-accent="blue|indigo|teal|emerald|
-           rose|amber|graphite"> (set by app.applyTheme). Neutrals live on
-           :root / [data-theme="dark"]; each accent overrides only the --accent*
-           family for each mode. --on-accent = text/icons sitting ON a solid
-           accent fill (graphite dark's accent is near-white, so never hardcode
-           #fff for that). */
+           <html data-theme="light|dark"> (set by app.applyTheme). Neutrals live
+           on :root / [data-theme="dark"]; the --accent* family is computed from
+           the ambient light (app.lightAccentVars) and set inline on <html>.
+           --on-accent = text/icons sitting ON a solid accent fill; it is dark
+           in dark mode, so never hardcode #fff for that. */
         :root {
             --bg:#F4F5F7; --surface:#FFFFFF; --surface-2:#EDEFF2; --surface-3:#E3E6EB; --surface-alt:#F1F3F6;
             --border:#E2E5EA; --border-2:#CBD0D8; --muted-border:#98A0AD; --hover:#ECEEF2;
@@ -33,15 +32,15 @@
             --grid-rgb:152,160,173; --shadow-rgb:17,24,39; --shadow-k:1; --glow-k:1;
             /* Glass finish — light; dark overrides */
             --sheen:rgba(255,255,255,0.55); --sheen-2:rgba(255,255,255,0.6); --veil:rgba(17,24,39,0.32);
-            /* Default accent (blue) so a page without data-accent still works */
+            /* Default accent, before the light starts */
             --accent:#2563EB; --accent-dark:#1D4ED8; --accent-2:#3B82F6; --accent-soft:#E8EFFD; --accent-soft-2:#D9E5FC; --accent-border:#9DB9F5; --accent-soft-border:#C3D5FA;
             --accent-rgb:37,99,235; --accent-dark-rgb:29,78,216; --on-accent:#FFFFFF;
             /* Background glows follow the accent */
             --glow-1:rgba(var(--accent-rgb),0.06); --glow-2:rgba(var(--accent-rgb),0.04); --glow-3:rgba(var(--accent-rgb),0.03);
         }
         [data-theme="dark"] {
-            --bg:#121212; --surface:#1C1C1C; --surface-2:#262626; --surface-3:#313131; --surface-alt:#212121;
-            --border:#303030; --border-2:#424242; --muted-border:#686868; --hover:#282828;
+            --bg:#0A0A0A; --surface:#151515; --surface-2:#1E1E1E; --surface-3:#282828; --surface-alt:#1A1A1A;
+            --border:#2A2A2A; --border-2:#3A3A3A; --muted-border:#606060; --hover:#202020;
             --text:#F5F5F5; --text-2:#B5B5B5; --text-3:#D4D4D4; --text-muted:#929292;
             /* Dark mode is flat: these multiply every drop shadow / accent glow to
                nothing. Solid rings and borders (blur 0) are not affected. */
@@ -50,22 +49,9 @@
             /* No accent glow in dark: it tints the neutral background */
             --glow-1:transparent; --glow-2:transparent; --glow-3:transparent;
         }
-        /* Accents — light, then dark (dark accents are lifted for contrast,
-           and --accent-dark there is the LIGHTER tint used for text on soft fills) */
-        [data-accent="blue"]     { --accent:#2563EB; --accent-dark:#1D4ED8; --accent-2:#3B82F6; --accent-soft:#E8EFFD; --accent-soft-2:#D9E5FC; --accent-border:#9DB9F5; --accent-soft-border:#C3D5FA; --accent-rgb:37,99,235; --accent-dark-rgb:29,78,216; --on-accent:#FFFFFF; }
-        [data-accent="indigo"]   { --accent:#4F46E5; --accent-dark:#4338CA; --accent-2:#6366F1; --accent-soft:#ECEBFD; --accent-soft-2:#DEDCFB; --accent-border:#A9A4F2; --accent-soft-border:#C9C6F8; --accent-rgb:79,70,229; --accent-dark-rgb:67,56,202; --on-accent:#FFFFFF; }
-        [data-accent="teal"]     { --accent:#0D9488; --accent-dark:#0F766E; --accent-2:#14B8A6; --accent-soft:#E0F4F2; --accent-soft-2:#CCECE8; --accent-border:#86CFC7; --accent-soft-border:#B0E0DA; --accent-rgb:13,148,136; --accent-dark-rgb:15,118,110; --on-accent:#FFFFFF; }
-        [data-accent="emerald"]  { --accent:#059669; --accent-dark:#047857; --accent-2:#10B981; --accent-soft:#E3F5EE; --accent-soft-2:#CDEDE0; --accent-border:#8BD3B6; --accent-soft-border:#B3E3CF; --accent-rgb:5,150,105; --accent-dark-rgb:4,120,87; --on-accent:#FFFFFF; }
-        [data-accent="rose"]     { --accent:#E11D48; --accent-dark:#BE123C; --accent-2:#F43F5E; --accent-soft:#FDE8EE; --accent-soft-2:#FBD5DF; --accent-border:#F29BB1; --accent-soft-border:#F7C1CF; --accent-rgb:225,29,72; --accent-dark-rgb:190,18,60; --on-accent:#FFFFFF; }
-        [data-accent="amber"]    { --accent:#D97706; --accent-dark:#B45309; --accent-2:#F59E0B; --accent-soft:#FDF1E1; --accent-soft-2:#FBE5C6; --accent-border:#EEC07F; --accent-soft-border:#F5D7AA; --accent-rgb:217,119,6; --accent-dark-rgb:180,83,9; --on-accent:#FFFFFF; }
-        [data-accent="graphite"] { --accent:#1F2937; --accent-dark:#111827; --accent-2:#374151; --accent-soft:#ECEEF1; --accent-soft-2:#E1E4E9; --accent-border:#AEB4BF; --accent-soft-border:#CCD0D7; --accent-rgb:31,41,55; --accent-dark-rgb:17,24,39; --on-accent:#FFFFFF; }
-        [data-theme="dark"][data-accent="blue"]     { --accent:#4F8EF7; --accent-dark:#93BBFB; --accent-2:#2563EB; --accent-soft:#16233D; --accent-soft-2:#1B2C4D; --accent-border:#2F5DA8; --accent-soft-border:#23447A; --accent-rgb:79,142,247; --accent-dark-rgb:147,187,251; --on-accent:#FFFFFF; }
-        [data-theme="dark"][data-accent="indigo"]   { --accent:#7C74F0; --accent-dark:#B1ACF7; --accent-2:#4F46E5; --accent-soft:#1E1C3D; --accent-soft-2:#26234D; --accent-border:#4A43A8; --accent-soft-border:#36317A; --accent-rgb:124,116,240; --accent-dark-rgb:177,172,247; --on-accent:#FFFFFF; }
-        [data-theme="dark"][data-accent="teal"]     { --accent:#2DD4BF; --accent-dark:#7CE8DA; --accent-2:#14B8A6; --accent-soft:#10302C; --accent-soft-2:#143B36; --accent-border:#23786C; --accent-soft-border:#1A5A51; --accent-rgb:45,212,191; --accent-dark-rgb:124,232,218; --on-accent:#062B26; }
-        [data-theme="dark"][data-accent="emerald"]  { --accent:#34D399; --accent-dark:#86EFC0; --accent-2:#10B981; --accent-soft:#0F3026; --accent-soft-2:#133B2F; --accent-border:#237A5C; --accent-soft-border:#1A5A45; --accent-rgb:52,211,153; --accent-dark-rgb:134,239,192; --on-accent:#052A1D; }
-        [data-theme="dark"][data-accent="rose"]     { --accent:#FB7185; --accent-dark:#FDA4B4; --accent-2:#F43F5E; --accent-soft:#3D1721; --accent-soft-2:#4D1C29; --accent-border:#A33A52; --accent-soft-border:#7A2A3D; --accent-rgb:251,113,133; --accent-dark-rgb:253,164,180; --on-accent:#2B0710; }
-        [data-theme="dark"][data-accent="amber"]    { --accent:#FBBF24; --accent-dark:#FCD77A; --accent-2:#F59E0B; --accent-soft:#3A2C0E; --accent-soft-2:#4A3812; --accent-border:#9C7417; --accent-soft-border:#6E5212; --accent-rgb:251,191,36; --accent-dark-rgb:252,215,122; --on-accent:#2A1D02; }
-        [data-theme="dark"][data-accent="graphite"] { --accent:#E5E5E5; --accent-dark:#FFFFFF; --accent-2:#A3A3A3; --accent-soft:#303030; --accent-soft-2:#3A3A3A; --accent-border:#636363; --accent-soft-border:#4A4A4A; --accent-rgb:229,229,229; --accent-dark-rgb:255,255,255; --on-accent:#111827; }
+        /* Fallback accent until applyLight() sets --accent* inline on <html>
+           (in dark, --accent-dark is the LIGHTER tint for text on soft fills) */
+        [data-theme="dark"]{ --accent:#4F8EF7; --accent-dark:#93BBFB; --accent-2:#2563EB; --accent-soft:#16233D; --accent-soft-2:#1B2C4D; --accent-border:#2F5DA8; --accent-soft-border:#23447A; --accent-rgb:79,142,247; --accent-dark-rgb:147,187,251; --on-accent:#FFFFFF; }
 
         /* Vibrant accents shared by icon chips, dots, and charts — fixed hues
            that read well on every theme, light or dark. */
@@ -89,15 +75,6 @@
         }
         .brand-settings:hover { background:var(--hover); color:var(--accent-dark); }
         .brand-settings svg { width:18px; height:18px; }
-        .accent-head { display:flex; justify-content:space-between; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-muted); margin:6px 0 10px; }
-        .accent-head b { color:var(--text); text-transform:none; letter-spacing:0; font-size:12px; }
-        .accent-row { display:flex; flex-wrap:wrap; gap:10px; }
-        .accent-sw { width:34px; height:34px; border-radius:50%; border:2px solid transparent; background:none; padding:3px; cursor:pointer; transition:transform 0.15s, border-color 0.15s; }
-        .accent-sw span { display:block; width:100%; height:100%; border-radius:50%; background:var(--sw); box-shadow:inset 0 0 0 1px rgba(0,0,0,0.08); }
-        .accent-sw:hover { transform:scale(1.08); }
-        .accent-sw.active { border-color:var(--sw); }
-        [data-theme="dark"] .accent-sw[title="Graphite"] span { background:#E5E7EB; }
-        [data-theme="dark"] .accent-sw[title="Graphite"].active { border-color:#E5E7EB; }
         .tc-cell.hl { background:var(--accent); border-color:var(--accent); opacity:0.8; }
 
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -196,12 +173,13 @@
             font-size:13px; font-weight:800; color:var(--on-accent); letter-spacing:-0.5px;
             box-shadow:0 0 16px rgba(var(--accent-rgb),calc(0.35 * var(--glow-k))), 0 3px 10px rgba(var(--shadow-rgb),calc(0.25 * var(--shadow-k)));
         }
+        .topbar-mark svg { width:56%; height:56%; }
         .topbar-brand {
             font-size:17px; font-weight:800; letter-spacing:0.14em; color:var(--accent);
             text-shadow:0 0 14px rgba(var(--accent-rgb),calc(0.35 * var(--glow-k))); white-space:nowrap;
         }
         .topbar-brand span { color:var(--text); text-shadow:none; }
-        .topbar-actions { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+        .topbar-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
         .topbar-version { font-size:10px; color:var(--muted-border); white-space:nowrap; }
 
         /* ── App body ── */
@@ -1167,9 +1145,9 @@
         body {
             font-family:'Segoe UI Variable Display','Segoe UI Variable','Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
             background:
-                radial-gradient(900px 600px at 88% -12%, var(--glow-2), transparent 62%),
-                radial-gradient(820px 560px at -8% 18%, var(--glow-1), transparent 60%),
-                radial-gradient(1100px 720px at 55% 112%, var(--glow-3), transparent 62%),
+                radial-gradient(900px 600px at 88% -12%, var(--glow-2, transparent), transparent 62%),
+                radial-gradient(820px 560px at -8% 18%, var(--glow-1, transparent), transparent 60%),
+                radial-gradient(1100px 720px at 55% 112%, var(--glow-3, transparent), transparent 62%),
                 var(--bg);
         }
         .app-body { background:transparent; }
@@ -1381,22 +1359,28 @@
     </div>
     <div class="app-shell">
         <header class="topbar">
-            <div class="topbar-mark" title="Life Manager">LM</div>
+            <div class="amb bottom" aria-hidden="true"><i></i></div>
+            <div class="topbar-mark" title="Life Manager"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="13.5" rx="2.5"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7"/><path d="M2.5 12.5c3 1.6 6.2 2.4 9.5 2.4s6.5-.8 9.5-2.4"/><path d="M12 13.7v2.4"/></svg></div>
             <div class="topbar-brand">LIFE <span>MANAGER</span></div>
             <div class="topbar-spacer" style="margin-left:auto;"></div>
+            <div id="layout-edit-pill">
+                <span>Editing layout &mdash; drag a card to move it, drag its corner to resize</span>
+                <button class="pill-reset" onclick="app.resetLayouts()">Reset</button>
+                <button class="pill-done" onclick="app.toggleLayoutEdit()">Done &#10003;</button>
+            </div>
             <div class="topbar-actions">
-                <div id="view-toggle">
-                    <div class="pill">
-                        <button class="pill-option" id="view-aud">AUD</button>
-                        <button class="pill-option" id="view-thb">THB</button>
-                    </div>
-                </div>
+                <button class="light-btn" id="view-toggle" onclick="app.setCurrencyView()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="ico-thb" d="M7 5h6.2a3.4 3.4 0 0 1 0 6.8H7zM7 11.8h7.2a3.6 3.6 0 0 1 0 7.2H7zM11 1.8v20.4"/><path class="ico-aud" d="M12 1.8v20.4M17 5.3H9.6a3.35 3.35 0 0 0 0 6.7h4.8a3.35 3.35 0 0 1 0 6.7H6.5"/></svg></button>
+                <button class="light-btn" id="clock-btn" onclick="app.toggleClockFace()" title="Analog clock on Home" aria-label="Analog clock on Home" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polyline points="12 6.5 12 12 15.5 14"/></svg></button>
+                <button class="light-btn" id="light-btn" onclick="app.toggleLightPanel()" title="Ambient light" aria-label="Ambient light" aria-expanded="false" aria-controls="light-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg></button>
+                <button class="light-btn" id="mode-btn" onclick="app.setThemeMode()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="ico-moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><g class="ico-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>
+                <button class="light-btn" id="layout-btn" onclick="app.toggleLayoutFromBar()" title="Edit layout" aria-label="Edit layout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
                 <span class="sync-dot" id="sync-dot" data-state="warn" title="Cloud sync starting…"></span>
                 <span class="topbar-version" id="topbar-version">v1.1</span>
             </div>
         </header>
         <div class="shell-row">
         <aside class="rail">
+            <div class="amb top" aria-hidden="true"><i></i></div>
             <nav class="rail-nav">
                 <div class="nav-section">
                     <button class="tab-btn nav-item active" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> <span>Home</span></button>
@@ -1465,12 +1449,6 @@
                 .currency-toggle .pill { background:var(--hover); border:1px solid var(--border-2); padding:3px; border-radius:999px; display:inline-flex; align-items:center; }
                 .currency-toggle .pill-option { background:transparent; border:none; color:var(--text-muted); font-weight:700; cursor:pointer; padding:4px 8px; }
                 .currency-toggle .pill-sep { color:var(--text-3); }
-                /* Styled horizontal pill toggle for view-toggle */
-                                #view-toggle .pill { display:inline-flex; align-items:center; background:var(--hover); border:1px solid var(--border-2); padding:3px; border-radius:999px; }
-                #view-toggle .pill-option { background:transparent; border:none; color:var(--text-muted); padding:6px 12px; margin:0; cursor:pointer; border-radius:999px; font-weight:600; }
-                #view-toggle .pill-option.active { background:var(--accent); color:var(--on-accent); border-radius:999px; }
-                #view-toggle .pill-sep { color:transparent; width:6px; }
-                #view-toggle .pill-option:focus { outline: none; box-shadow: none; }
                 /* ══ Income & Expenses — modern finance components ══ */
                 .fin-toolbar {
                     display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 12px;
@@ -2358,6 +2336,7 @@
                 .bud-tiles { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; margin-bottom:14px; }
                 .bud-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px 20px; margin-bottom:14px; }
                 .bud-tiles .bud-card { margin:0; }
+                .bud-warn { font-size:13.5px; line-height:1.5; color:var(--text); border-color:var(--viv-orange); }
                 .bud-card.main { background:var(--accent-soft); border-color:var(--accent-border); }
                 .bud-card.main .bud-muted { color:var(--accent-dark); }
                 .bud-muted { font-size:12px; color:var(--text-muted); }
@@ -2366,11 +2345,12 @@
                 .bud-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
                 .bud-title { font-size:15px; font-weight:700; color:var(--text); }
                 .bud-row { display:grid; grid-template-columns:130px minmax(0,1fr) 190px; gap:18px; align-items:center; padding:12px 0; border-top:1px solid var(--border); }
+                .bud-row.plain { grid-template-columns:130px minmax(0,1fr) auto; }
+                #bud-note:not(:empty) { border-top:1px solid var(--border); padding-top:12px; }
                 .bud-name { font-size:14px; font-weight:600; color:var(--text); }
                 .bud-left.over { color:var(--viv-red); font-weight:700; }
                 .bud-track { position:relative; height:9px; border-radius:999px; background:var(--surface-3); margin-bottom:6px; }
                 .bud-fill { display:block; height:100%; border-radius:999px; background:var(--accent); }
-                .bud-fill.fast { background:var(--viv-orange); } .bud-fill.over { background:var(--viv-red); }
                 .bud-now { position:absolute; top:-4px; width:2px; height:17px; background:var(--text-2); }
                 .bud-limit { display:flex; align-items:center; justify-content:flex-end; gap:8px; font-size:13px; color:var(--text-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
                 .bud-input { width:92px; padding:7px 9px; border-radius:9px; border:1px solid var(--border-2); background:var(--surface-2); color:var(--text); font-size:13px; font-weight:600; text-align:right; }
@@ -2378,6 +2358,9 @@
                 .bud-input::-webkit-inner-spin-button, .bud-input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
                 .bud-input:focus { outline:none; border-color:var(--accent); }
                 .bud-goal { display:flex; align-items:center; gap:8px; }
+                .bud-goal span { margin-right:auto; }
+                .bud-goal-gap { font-size:13px; font-weight:600; color:var(--text-2); margin-bottom:3px; }
+                .bud-goal-gap.met { color:var(--viv-green); }
                 .bud-leak { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--border); font-size:14px; color:var(--text); }
                 .bud-leak b { font-variant-numeric:tabular-nums; }
                 .bud-remind { padding:10px 12px; border-radius:10px; margin-bottom:10px; font-size:13px; font-weight:600; background:var(--accent-soft); color:var(--accent-dark); }
@@ -2394,20 +2377,20 @@
                 .home-grid {
                     display:grid; gap:16px; align-items:start; margin-bottom:16px;
                     grid-template-columns:minmax(300px, 380px) 1fr;
-                    grid-template-areas:"agenda clock" "mood mood" "finance news" "budget news" "subs news" "trading news";
+                    grid-template-areas:"agenda clock" "mood mood" "finance news" "budget news" "subs news" "markets markets";
                 }
                 .home-area-agenda { grid-area:agenda; }
                 .home-area-finance { grid-area:finance; }
                 .home-area-clock { grid-area:clock; }
                 .home-area-news { grid-area:news; min-width:0; }
+                .home-area-markets { grid-area:markets; min-width:0; }
                 .home-area-subs { grid-area:subs; }
                 .home-area-mood { grid-area:mood; }
-                .home-area-trading { grid-area:trading; }
                 .home-area-budget { grid-area:budget; }
 
                 /* Tower: full-width giant clock on top */
                 [data-home-layout="tower"] .home-grid {
-                    grid-template-areas:"clock clock" "agenda news" "finance news";
+                    grid-template-areas:"clock clock" "agenda news" "finance news" "markets markets";
                 }
                 [data-home-layout="tower"] .home-clock { font-size:128px; letter-spacing:-4px; }
                 [data-home-layout="tower"] .home-clock-sec { font-size:46px; }
@@ -2416,7 +2399,7 @@
                 /* Newsroom: news dominates the left, utility rail on the right */
                 [data-home-layout="newsroom"] .home-grid {
                     grid-template-columns:1fr minmax(300px, 360px);
-                    grid-template-areas:"news clock" "news agenda" "news finance";
+                    grid-template-areas:"news clock" "news agenda" "news finance" "markets markets";
                 }
                 [data-home-layout="newsroom"] .home-clock { font-size:64px; letter-spacing:-1px; }
                 [data-home-layout="newsroom"] .home-clock-sec { font-size:26px; }
@@ -2424,7 +2407,7 @@
                 /* Zen: one calm centered column */
                 [data-home-layout="zen"] .home-grid {
                     grid-template-columns:1fr;
-                    grid-template-areas:"clock" "agenda" "finance" "news";
+                    grid-template-areas:"clock" "agenda" "finance" "markets" "news";
                     max-width:760px; margin:0 auto 16px;
                 }
                 [data-home-layout="zen"] .home-hero { max-width:760px; margin:0 auto 16px; }
@@ -2463,13 +2446,18 @@
                     font-size:82px; font-weight:800; line-height:1; color:var(--text);
                     letter-spacing:-2px; font-variant-numeric:tabular-nums;
                 }
+                /* Analog face (settings.clockFace): replaces the digits, keeps the date */
+                .home-dial { display:none; width:200px; height:200px; margin:0 auto; }
+                .home-clock-card.analog .home-clock { display:none; }
+                .home-clock-card.analog .home-dial { display:block; }
+                .home-dial text { font-size:20px; font-weight:700; fill:var(--text); text-anchor:middle; dominant-baseline:central; }
                 .home-clock-sec { font-size:34px; font-weight:700; color:var(--accent); letter-spacing:0; }
                 .home-clock-sub {
                     font-size:13px; font-weight:600; color:var(--text-muted); margin-top:10px;
                     text-transform:uppercase; letter-spacing:0.14em;
                 }
 
-                /* ── Layout edit mode (started from Settings; exited via the floating pill) ── */
+                /* ── Layout edit mode (started from the top bar; exited via the floating pill) ── */
                 body.layout-editing [data-lm-key] {
                     outline:2px dashed rgba(var(--accent-rgb),0.6); outline-offset:-2px;
                     cursor:grab; user-select:none;
@@ -2481,10 +2469,11 @@
                     transform:scale(0.985); transition:transform 0.12s;
                 }
                 #layout-edit-pill {
-                    display:none; position:fixed; bottom:84px; left:50%; transform:translateX(-50%);
-                    align-items:center; gap:12px; z-index:1500; padding:10px 14px 10px 18px;
+                    /* Sits in the empty middle of the top bar, clear of the cards */
+                    display:none; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%);
+                    align-items:center; gap:12px; z-index:2; padding:6px 8px 6px 18px; white-space:nowrap;
                     background:var(--surface); border:1px solid var(--accent-border); border-radius:999px;
-                    box-shadow:0 14px 40px rgba(var(--shadow-rgb),calc(0.3 * var(--shadow-k))), 0 0 0 4px rgba(var(--accent-rgb),0.12);
+                    box-shadow:0 14px 40px rgba(var(--shadow-rgb),calc(0.3 * var(--shadow-k)));
                 }
                 body.layout-editing #layout-edit-pill { display:flex; }
                 #layout-edit-pill span { font-size:12.5px; font-weight:600; color:var(--text-2); }
@@ -2647,6 +2636,9 @@
                 }
                 .home-grid.free-grid .home-clock-card .home-clock { font-size:min(16cqw, 48cqh); letter-spacing:-0.03em; }
                 .home-grid.free-grid .home-clock-card .home-clock-sec { font-size:0.42em; }
+                .home-grid.free-grid .home-clock-card.analog { padding:14px 16px 12px; }
+                .home-grid.free-grid .home-clock-card.analog .home-dial { width:min(100cqw, 100cqh - 26px); height:min(100cqw, 100cqh - 26px); flex-shrink:0; }
+                .home-grid.free-grid .home-clock-card.analog .home-clock-sub { font-size:12px; line-height:16px; margin-top:8px; }
                 .home-grid.free-grid .home-clock-card .home-clock-sub { font-size:max(10px, min(2.6cqw, 12cqh)); margin-top:0.5em; }
                 body.layout-editing .free-grid > [data-lm-key] { touch-action:none; cursor:grab; }
                 body.layout-editing .free-grid > [data-lm-key]::after {
@@ -2685,6 +2677,18 @@
                     border-radius:999px; padding:5px 13px;
                 }
                 .home-card-link:hover { background:var(--accent-soft-2); }
+                .home-card-link { white-space:nowrap; flex-shrink:0; }
+                /* Cards that can be made narrow: the button drops to its arrow,
+                   then the icon goes, then the button moves under the title */
+                .home-card-head { gap:8px; }
+                .home-card-title { min-width:0; }
+                .home-card:has(> .can-shrink) { container-type:inline-size; }
+                @container (max-width: 290px) {
+                    .can-shrink .link-word { display:none; }
+                    .can-shrink .home-card-link { padding:5px 9px; }
+                }
+                @container (max-width: 172px) { .can-shrink .icon-chip { display:none; } }
+                @container (max-width: 140px) { .can-shrink { flex-wrap:wrap; } .can-shrink .home-card-title { font-size:10.5px; letter-spacing:0; } }
                 .home-item-dot.event { background:var(--viv-teal); }
                 .home-item-dot.task { background:var(--viv-orange); }
 
@@ -2727,7 +2731,19 @@
                 .home-fin-value { font-size:17px; font-weight:700; color:var(--text); letter-spacing:-0.3px; white-space:nowrap; }
                 .home-fin-value.pos { color:#4CAF7D; }
                 .home-fin-value.neg { color:#D65448; }
-                .home-fin-chart { height:230px; position:relative; margin:14px 0 4px; }
+                .home-fin-big { font-size:30px; font-weight:800; line-height:1.2; color:var(--text); letter-spacing:-0.5px; font-variant-numeric:tabular-nums; }
+                .home-fin-top { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; }
+                .home-fin-spark { flex:1; min-width:0; max-width:260px; text-align:right; }
+                .home-fin-spark svg { display:block; width:100%; height:44px; margin-bottom:4px; overflow:visible; }
+                .home-fin-tiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:14px 0 6px; }
+                .home-fin-tile { background:var(--surface-2); border-radius:12px; padding:9px 11px; min-width:0; }
+                .home-fin-tile b { display:block; font-size:16px; font-weight:700; margin-top:2px; overflow-wrap:anywhere; }
+                .home-fin-tile .pos { color:#4CAF7D; } .home-fin-tile .neg { color:#E0675B; }
+                .home-fin-sec { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border-2); }
+                .home-fin-sec + .home-fin-row { border-top:none; }
+                #home-fin-body .home-fin-row, #home-budget-body .home-fin-row { padding:8px 2px; }
+                #home-fin-body .home-fin-value { font-size:15px; } #home-budget-body .home-fin-value { font-size:14px; }
+                #home-budget-body .home-fin-label { min-width:0; } #home-budget-body .home-fin-label > span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
                 .home-fin-subhead {
                     font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;
                     letter-spacing:0.09em; margin:16px 0 6px; padding-top:14px; border-top:1px solid var(--surface-2);
@@ -2784,9 +2800,9 @@
 
                         <div class="home-grid">
                                 <div class="home-card home-area-agenda" data-lm-group="home" data-lm-key="agenda">
-                                    <div class="home-card-head">
+                                    <div class="home-card-head can-shrink">
                                         <span class="home-card-title"><span class="icon-chip chip-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>Today's Agenda</span>
-                                        <button class="home-card-link" onclick="app.switchTab('calendar')">Open calendar &rarr;</button>
+                                        <button class="home-card-link" onclick="app.switchTab('calendar')" title="Open calendar" aria-label="Open calendar"><span class="link-word">Open calendar </span>&rarr;</button>
                                     </div>
                                     <div id="home-agenda-list"></div>
                                 </div>
@@ -2795,27 +2811,12 @@
                                         <span class="home-card-title"><span class="icon-chip chip-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>Finance</span>
                                         <button class="home-card-link" onclick="app.switchTab('dashboard')">Full view &rarr;</button>
                                     </div>
-                                    <div class="home-fin-row">
-                                        <span class="home-fin-label">Current balance<span class="home-fin-hint">all time</span></span>
-                                        <span class="home-fin-value" id="home-snap-balance">&ndash;</span>
-                                    </div>
-                                    <div class="home-fin-row">
-                                        <span class="home-fin-label">Income<span class="home-fin-hint">this month</span></span>
-                                        <span class="home-fin-value pos" id="home-snap-income">&ndash;</span>
-                                    </div>
-                                    <div class="home-fin-row">
-                                        <span class="home-fin-label">Expenses<span class="home-fin-hint">this month</span></span>
-                                        <span class="home-fin-value neg" id="home-snap-spend">&ndash;</span>
-                                    </div>
-                                    <div class="home-fin-chart" id="home-fin-chart-wrap">
-                                        <canvas id="home-expense-chart"></canvas>
-                                    </div>
-                                    <div class="home-empty" id="home-fin-chart-empty" style="display:none;">No expenses recorded this month yet.</div>
+                                    <div id="home-fin-body"></div>
                                 </div>
                                 <div class="home-card home-area-subs" data-lm-group="home" data-lm-key="subs">
-                                    <div class="home-card-head">
+                                    <div class="home-card-head can-shrink">
                                         <span class="home-card-title"><span class="icon-chip chip-pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>Upcoming Subscriptions</span>
-                                        <button class="home-card-link" onclick="app.switchTab('more')">Manage &rarr;</button>
+                                        <button class="home-card-link" onclick="app.switchTab('more')" title="Manage" aria-label="Manage"><span class="link-word">Manage </span>&rarr;</button>
                                     </div>
                                     <div id="home-subs-list"></div>
                                 </div>
@@ -2826,22 +2827,16 @@
                                     </div>
                                     <div id="home-budget-body"></div>
                                 </div>
-                                <div class="home-card home-area-trading" data-lm-group="home" data-lm-key="trading">
-                                    <div class="home-card-head">
-                                        <span class="home-card-title"><span class="icon-chip chip-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>Trading</span>
-                                        <button class="home-card-link" onclick="app.switchTab('calendar')">Calendar &rarr;</button>
-                                    </div>
-                                    <div id="home-trading-body"></div>
-                                </div>
                                 <div class="home-card home-area-mood" data-lm-group="home" data-lm-key="mood">
-                                    <div class="home-card-head">
+                                    <div class="home-card-head can-shrink">
                                         <span class="home-card-title"><span class="icon-chip chip-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span><span id="home-mood-title">How are you today?</span></span>
-                                        <button class="home-card-link" onclick="app.switchTab('mood')">Trends &rarr;</button>
+                                        <button class="home-card-link" onclick="app.switchTab('mood')" title="Trends" aria-label="Trends"><span class="link-word">Trends </span>&rarr;</button>
                                     </div>
                                     <div id="home-mood-body"></div>
                                 </div>
                                 <div class="home-card home-clock-card home-area-clock" data-lm-group="home" data-lm-key="clock">
                                     <div class="home-clock" id="home-clock">--:--<span class="home-clock-sec">:--</span></div>
+                                    <svg class="home-dial" id="home-dial" viewBox="0 0 200 200" role="img"></svg>
                                     <div class="home-clock-sub" id="home-clock-sub"></div>
                                 </div>
                                 <div class="home-card home-area-news" data-lm-group="home" data-lm-key="news">
@@ -2850,6 +2845,13 @@
                                         <button class="home-card-link" onclick="app.reloadBriefing()" title="Fetch fresh news and weather">Refresh &#10227;</button>
                                     </div>
                                     <div id="home-news-list"></div>
+                                </div>
+                                <div class="home-card home-area-markets" data-lm-group="home" data-lm-key="markets">
+                                    <div class="home-card-head can-shrink">
+                                        <span class="home-card-title"><span class="icon-chip chip-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>Finance News</span>
+                                        <button class="home-card-link" onclick="app.reloadBriefing()" title="Refresh" aria-label="Refresh finance news"><span class="link-word">Refresh </span>&#10227;</button>
+                                    </div>
+                                    <div id="home-markets-list"></div>
                                 </div>
                         </div>
 
@@ -3278,7 +3280,7 @@
                         <div class="page-header">
                             <div class="page-header-left">
                                 <div class="page-title">Budget</div>
-                                <div class="page-subtitle">What you can still spend this month</div>
+                                <div class="page-subtitle" id="bud-subtitle">What you can still spend this month</div>
                             </div>
                             <div class="bud-month">
                                 <button class="cl-navbtn" onclick="app.budgetStepMonth(-1)" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
@@ -3288,13 +3290,15 @@
                             </div>
                         </div>
                         <div class="bud-tiles" id="bud-tiles"></div>
+                        <div class="bud-card bud-warn" id="bud-warn" style="display:none;"></div>
                         <div class="bud-card">
-                            <div class="bud-head"><span class="bud-title">Monthly limits</span><span class="bud-muted" id="bud-pace"></span></div>
+                            <div class="bud-head"><span class="bud-title" id="bud-limits-title">Monthly limits</span><span class="bud-muted" id="bud-pace"></span></div>
                             <div id="bud-rows"></div>
+                            <div class="bud-muted" id="bud-note"></div>
                             <div class="bud-muted" id="bud-oneoffs"></div>
                         </div>
                         <div class="bud-card">
-                            <div class="bud-head"><span class="bud-title">Where it leaks</span><span class="bud-muted">Repeat purchases, last 90 days</span></div>
+                            <div class="bud-head"><span class="bud-title">Where it leaks</span><span class="bud-muted" id="bud-leaks-sub"></span></div>
                             <div id="bud-leaks"></div>
                         </div>
                     </div>
@@ -3687,23 +3691,6 @@
             <button class="modal-close" onclick="app.closeThemeModal()">×</button>
         </div>
         <div class="sd-list">
-            <div class="sd-section" data-sd="theme">
-                <button class="sd-tab" onclick="app.toggleSettingsSection('theme')">
-                    <svg class="sd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-                    <span>Appearance</span>
-                    <svg class="sd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <div class="sd-body">
-                    <p class="set-hint">Applies instantly behind this panel.</p>
-                    <div class="fin-pills" id="theme-mode-toggle" style="margin-bottom:10px;">
-                        <button class="fin-pill" data-mode="light" onclick="app.setThemeMode('light')">&#9728; Light</button>
-                        <button class="fin-pill" data-mode="dark" onclick="app.setThemeMode('dark')">&#9789; Dark</button>
-                    </div>
-                    <div class="accent-head"><span>Accent colour</span><b id="accent-name"></b></div>
-                    <div id="accent-row" class="accent-row"></div>
-                </div>
-            </div>
-
             <div class="sd-section" data-sd="weather">
                 <button class="sd-tab" onclick="app.toggleSettingsSection('weather')">
                     <svg class="sd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
@@ -3743,21 +3730,6 @@
                 <div class="sd-body">
                     <p class="set-hint">Untick the tabs you don't use to hide them from the side bar. Home always stays.</p>
                     <div id="set-nav-toggles" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;"></div>
-                </div>
-            </div>
-
-            <div class="sd-section" data-sd="layout">
-                <button class="sd-tab" onclick="app.toggleSettingsSection('layout')">
-                    <svg class="sd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-                    <span>Layout</span>
-                    <svg class="sd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <div class="sd-body">
-                    <p class="set-hint">Rearrange and resize the cards on Home, Dashboard, Monthly Spending and Setup.</p>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button class="add-entry-btn" style="padding:8px 14px;" onclick="app.startLayoutEditFromSettings()">Edit layout &#10021;</button>
-                        <button class="override-btn" onclick="app.resetLayouts()">Reset layouts</button>
-                    </div>
                 </div>
             </div>
 
@@ -4399,6 +4371,13 @@
                     }
                 } catch (e) {}
                 this.applyTheme();
+                document.addEventListener('pointerdown', (e) => {
+                    const lp = document.getElementById('light-panel');
+                    if (lp.classList.contains('open') && !e.target.closest('#light-panel, #light-btn')) this.toggleLightPanel(false);
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && document.getElementById('light-panel').classList.contains('open')) this.toggleLightPanel(false);
+                });
                 window.addEventListener('beforeunload', () => this.flushPendingSave());
                 this.setupEventListeners();
                 this.syncExchangeRate();
@@ -4773,46 +4752,42 @@
                         }
                     });
                 }
-
-                // attach view toggle buttons
-                const setActiveView = (c) => {
-                    this.data.activeCurrency = c;
-                    this.saveData();
-                    // update button styles
-                    const audEl = document.getElementById('view-aud');
-                    const thbEl = document.getElementById('view-thb');
-                    if (audEl) audEl.classList.toggle('active', c === 'AUD');
-                    if (thbEl) thbEl.classList.toggle('active', c === 'THB');
-                    // re-render all relevant views immediately in sequence
-                    try {
-                        this.updateDashboard();
-                    } catch (e) { console.error('Error updating dashboard on view change', e); }
-                    try {
-                        this.updateIncomeTable();
-                        if (typeof this.updateIncomeMonthlyTotal === 'function') this.updateIncomeMonthlyTotal();
-                    } catch (e) { console.error('Error updating income view on view change', e); }
-                    try {
-                        this.updateExpenseTable();
-                        if (typeof this.updateExpenseMonthlyTotal === 'function') this.updateExpenseMonthlyTotal();
-                    } catch (e) { console.error('Error updating expense view on view change', e); }
-                    try { this.updateExchangeDisplay(); } catch (e) { console.error(e); }
-                    try { this.renderHomeSnapshot(); } catch (e) { console.error('Error updating home snapshot on view change', e); }
-                    try { this.refreshBudget(); } catch (e) { console.error('Error updating budget on view change', e); }
-                };
-                const audBtn = document.getElementById('view-aud');
-                const thbBtn = document.getElementById('view-thb');
-                if (audBtn && thbBtn) {
-                    audBtn.addEventListener('click', (e) => { e.stopPropagation(); setActiveView('AUD'); });
-                    thbBtn.addEventListener('click', (e) => { e.stopPropagation(); setActiveView('THB'); });
-                    // initialize styles
-                    audBtn.classList.toggle('active', this.data.activeCurrency === 'AUD');
-                    thbBtn.classList.toggle('active', this.data.activeCurrency === 'THB');
-                }
             },
 
-            // global currency toggle removed
+            // The top bar's currency button: no argument switches to the other one
+            setCurrencyView(c) {
+                this.data.activeCurrency = c || (this.data.activeCurrency === 'THB' ? 'AUD' : 'THB');
+                this.saveData();
+                this.renderTopIcons();
+                // re-render all relevant views immediately in sequence
+                try {
+                    this.updateDashboard();
+                } catch (e) { console.error('Error updating dashboard on view change', e); }
+                try {
+                    this.updateIncomeTable();
+                    if (typeof this.updateIncomeMonthlyTotal === 'function') this.updateIncomeMonthlyTotal();
+                } catch (e) { console.error('Error updating income view on view change', e); }
+                try {
+                    this.updateExpenseTable();
+                    if (typeof this.updateExpenseMonthlyTotal === 'function') this.updateExpenseMonthlyTotal();
+                } catch (e) { console.error('Error updating expense view on view change', e); }
+                try { this.updateExchangeDisplay(); } catch (e) { console.error(e); }
+                try { this.renderHomeSnapshot(); } catch (e) { console.error('Error updating home snapshot on view change', e); }
+                try { this.refreshBudget(); } catch (e) { console.error('Error updating budget on view change', e); }
+            },
+
+            // Currency and light/dark buttons show what is on now
+            renderTopIcons() {
+                const thb = this.data.activeCurrency === 'THB', dark = document.documentElement.getAttribute('data-theme') === 'dark';
+                const cur = document.getElementById('view-toggle'), mode = document.getElementById('mode-btn');
+                cur.classList.toggle('aud', !thb);
+                const say = (b, t) => { b.title = t; b.setAttribute('aria-label', t); };
+                say(cur, thb ? 'Showing baht. Switch to Australian dollars' : 'Showing Australian dollars. Switch to baht');
+                say(mode, dark ? 'Dark mode is on. Switch to light' : 'Light mode is on. Switch to dark');
+            },
 
             refreshAllDisplays() {
+                this.renderTopIcons();
                 this.updateExchangeDisplay();
                 this.updateDashboard();
                 this.updateIncomeTable();
@@ -4853,7 +4828,6 @@
                 // Monthly Spending was folded into the Dashboard (2026-11)
                 if (tabName === 'monthly-spending') tabName = 'dashboard';
                 const prevTab = document.querySelector('.tab-content.active');
-                if (tabName === 'home' && !(prevTab && prevTab.getAttribute('data-tab') === 'home')) this.rollHomeQuote();
                 document.querySelectorAll('.tab-btn').forEach(btn => {
                     btn.classList.remove('active');
                 });
@@ -4865,6 +4839,7 @@
 
                 document.querySelector(`.tab-content[data-tab="${tabName}"]`).classList.add('active');
                 try { this.syncMobileNav(); } catch (e) {}
+                if (this._light) this.paintLight(true);
 
                 if (tabName === 'home') {
                     this.renderHome();
@@ -5138,7 +5113,7 @@
                             this.updateDashboard();
                             
                             if (syncInfoEl) {
-                                syncInfoEl.style.color = app.cssVar('--accent');
+                                syncInfoEl.style.color = 'var(--accent)';
                                 syncInfoEl.textContent = '✓ Synced successfully';
                                 setTimeout(() => {
                                     this.updateExchangeDisplay();
@@ -5375,7 +5350,7 @@
                     if (!known(acc)) return;
                     const own = this.accountCurrency(acc);
                     const v = this.convertAmount(this.convertAmount(Number(amount) || 0, cur, own), own, view);
-                    if (v) out.push({ date: String(date || '').slice(0, 10), v });
+                    if (v) out.push({ date: String(date || '').slice(0, 10), v, acc, own: this.convertAmount(Number(amount) || 0, cur, own) });
                 };
                 const isTrackedCredit = (e) => e.account === tAcc && String(e.date || '').slice(0, 10) >= since && /\bcredit\b/i.test(String(e.description || ''));
                 (this.data.income || []).forEach(e => {
@@ -5725,10 +5700,14 @@
             },
 
             // ══ BUDGET ═════════════════════════════════════════════════════
-            // data.budget = { currency, limits: { category: amount }, savingsGoal }.
+            // data.budget = { currency, months: { 'YYYY-MM': { limits, savingsGoal } | null } }.
             // Left unset until the first edit, so a fresh device never pushes
-            // defaults; it syncs through the `settings` catch-all. One set of
-            // limits applies to every month and nothing rolls over. Expenses
+            // defaults; it syncs through the `settings` catch-all. Each month
+            // has its own numbers: one without an entry starts as a copy of
+            // the latest entry before it, null (or nothing before it) means
+            // that month has no budget. Leftover money never rolls over. The
+            // first version kept a single { limits, savingsGoal } for every
+            // month; budgetData() reads that as BUDGET_FIRST's. Expenses
             // flagged `oneOff` don't count against limits, but they do count
             // in the savings figure, because the money is still gone.
             BUDGET_CATS: ['Food', 'Shopping', 'Transport', 'Health', 'Subscriptions', 'Entertainment', 'Other', 'Utilities'],
@@ -5739,13 +5718,60 @@
             },
             budgetMonth: null,   // 'YYYY-MM' on screen; null = the current month
 
-            // Limits and goal in the currency on screen
-            budgetNow() {
+            BUDGET_FIRST: '2026-12',   // the month budgeting was added
+
+            budgetData() {
                 const b = this.data.budget || this.BUDGET_START;
+                return b.months ? b : { currency: b.currency, months: { [this.BUDGET_FIRST]: { limits: b.limits, savingsGoal: b.savingsGoal } } };
+            },
+
+            budgetEntry(b, month) {
+                const k = Object.keys(b.months).filter(x => x <= month).sort().pop();
+                return (k && b.months[k]) || null;
+            },
+
+            // One month's limits and goal in the currency on screen
+            budgetNow(month) {
+                const b = this.budgetData(), e = this.budgetEntry(b, month);
                 const conv = (v) => this.formatAmountForDisplay(Number(v) || 0, b.currency);
                 const limits = {};
-                this.BUDGET_CATS.forEach(c => { limits[c] = conv((b.limits || {})[c]); });
-                return { limits, goal: conv(b.savingsGoal) };
+                this.BUDGET_CATS.forEach(c => { limits[c] = conv(((e && e.limits) || {})[c]); });
+                return { set: !!e, limits, goal: conv(e && e.savingsGoal) };
+            },
+
+            // Change one month and no other. The month after it may be living
+            // off this one's numbers, so pin those down first.
+            saveBudgetMonth(month, change) {
+                const b = JSON.parse(JSON.stringify(this.budgetData()));
+                const [y, m] = month.split('-').map(Number);
+                const n = new Date(y, m, 1), next = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`;
+                if (next <= this.todayKey().slice(0, 7) && !(next in b.months)) b.months[next] = JSON.parse(JSON.stringify(this.budgetEntry(b, next)));
+                b.months[month] = change(JSON.parse(JSON.stringify(this.budgetEntry(b, month))), b);
+                this.data.budget = b;
+                this.saveData();
+            },
+
+            // Past months only: back to showing spending without limits
+            removeBudgetMonth() {
+                const month = this.budgetMonth;
+                if (!month || month >= this.todayKey().slice(0, 7) || !this.budgetNow(month).set) return;
+                const [y, m] = month.split('-').map(Number);
+                const name = new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+                this.openConfirmDelete(() => {
+                    this.saveBudgetMonth(month, () => null);
+                    this.refreshBudget();
+                }, null, { title: 'Remove budget', confirmText: 'Remove', message: `Remove the limits and savings goal for ${name}? Your expenses stay, and other months don’t change.` });
+            },
+
+            // A month from before budgeting: start it from the nearest later budget
+            addBudgetMonth() {
+                const month = this.budgetMonth;
+                if (!month || this.budgetNow(month).set) return;
+                this.saveBudgetMonth(month, (e, b) => {
+                    const k = Object.keys(b.months).filter(x => x > month && b.months[x]).sort()[0];
+                    return JSON.parse(JSON.stringify(k ? b.months[k] : { limits: this.BUDGET_START.limits, savingsGoal: this.BUDGET_START.savingsGoal }));
+                });
+                this.refreshBudget();
             },
 
             // Whole amounts in baht; cents only matter for small AUD figures
@@ -5764,7 +5790,7 @@
                 const m = month || cur;
                 const [y, mo] = m.split('-').map(Number);
                 const days = new Date(y, mo, 0).getDate();
-                const { limits, goal } = this.budgetNow();
+                const { limits, goal, set } = this.budgetNow(m);
                 const spent = {}; this.BUDGET_CATS.forEach(c => { spent[c] = 0; });
                 let total = 0, oneOffs = 0, todaySpend = 0, income = 0;
                 (this.data.expenses || []).forEach(e => {
@@ -5788,7 +5814,7 @@
                 const perDay = isNow ? Math.max(0, (left + todaySpend) / daysLeft) : 0;
                 const toSunday = Math.min(daysLeft, 7 - (new Date(y, mo - 1, day).getDay() + 6) % 7);
                 return {
-                    month: m, isNow, isPast: m < cur, days, daysLeft, pace: isNow ? day / days : 1, limits, goal, spent, total, oneOffs, income,
+                    month: m, set, isNow, isPast: m < cur, days, daysLeft, pace: isNow ? day / days : 1, limits, goal, spent, total, oneOffs, income,
                     limit, left, today: perDay - todaySpend, week: perDay * toSunday - todaySpend,
                     net: income - total - oneOffs
                 };
@@ -5796,6 +5822,7 @@
 
             // '' = fine, 'fast' = ahead of the month, 'over' = past the limit
             budgetTone(s, cat) {
+                if (!s.set) return '';
                 const spent = s.spent[cat], limit = s.limits[cat];
                 if (spent > limit + 0.005) return 'over';
                 return s.isNow && spent > 0 && spent / limit > s.pace && !this.BUDGET_BILLS.includes(cat) ? 'fast' : '';
@@ -5818,9 +5845,39 @@
                 return sum;
             },
 
-            budgetLeaks() {
-                const d = new Date(); d.setDate(d.getDate() - 90);
-                const from = this.dateKey(d), today = this.todayKey(), groups = {};
+            // What usually comes in: the middle of the last six full months, so
+            // one or two big months don't make a tight budget look fine.
+            // null when there are fewer than three months to go on.
+            budgetTypicalIncome() {
+                const [y, m] = this.todayKey().split('-').map(Number), sums = {};
+                for (let n = 1; n <= 6; n++) { const d = new Date(y, m - 1 - n, 1); sums[`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`] = 0; }
+                const used = new Set();
+                (this.data.expenses || []).forEach(e => { const k = String(e.date || '').slice(0, 7); if (k in sums) used.add(k); });
+                (this.data.income || []).forEach(e => {
+                    const k = String(e.date || '').slice(0, 7);
+                    if (k in sums) { used.add(k); sums[k] += this.formatAmountForDisplay(Number(e.amount) || 0, e.currency); }
+                });
+                const v = [...used].map(k => sums[k]).sort((a, b) => a - b), h = v.length >> 1;
+                return v.length < 3 ? null : v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2;
+            },
+
+            // '' unless spending every limit would leave less than the goal
+            budgetWarning(s) {
+                if (!s.set || s.isPast) return '';
+                const typical = this.budgetTypicalIncome(), f = (v) => this.fmtBud(v);
+                if (typical === null) return '';
+                const actual = s.income > typical, income = actual ? s.income : typical;
+                const room = income - s.limit - s.oneOffs, short = s.goal - room;
+                if (short < 1) return '';
+                return `Your limits add up to ${f(s.limit)}${s.oneOffs ? ` plus ${f(s.oneOffs)} in one-offs` : ''}. ${actual ? `${f(income)} has come in this month` : `In a typical month about ${f(income)} comes in (the middle of your recent months)`}, so using every limit ${room > 0 ? `leaves only ${f(room)} to save` : 'leaves nothing to save'}. To reach your ${f(s.goal)} goal, spend about ${f(short)} less than your limits.`;
+            },
+
+            // The month on screen, or the last 90 days for this month and next
+            budgetLeaks(month) {
+                const past = month && month < this.todayKey().slice(0, 7);
+                const d = new Date(this.todayKey() + 'T12:00:00'); d.setDate(d.getDate() - 90);
+                const from = past ? month + '-01' : this.dateKey(d), today = past ? month + '-31' : this.todayKey(), groups = {};
+                const least = past ? 3 : 4;
                 (this.data.expenses || []).forEach(e => {
                     const name = String(e.description || '').trim();
                     const date = String(e.date || '');
@@ -5829,30 +5886,37 @@
                     const g = groups[k] = groups[k] || { name, cat: e.category, n: 0, sum: 0 };
                     g.n++; g.sum += this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
                 });
-                return Object.values(groups).filter(g => g.n >= 4).sort((a, b) => b.sum - a.sum).slice(0, 6);
+                return Object.values(groups).filter(g => g.n >= least).sort((a, b) => b.sum - a.sum).slice(0, 6);
+            },
+
+            budgetNextMonth() {
+                const [y, m] = this.todayKey().split('-').map(Number), d = new Date(y, m, 1);
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
             },
 
             budgetStepMonth(delta) {
                 const [y, m] = (this.budgetMonth || this.todayKey().slice(0, 7)).split('-').map(Number);
                 const d = new Date(y, m - 1 + delta, 1);
                 const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-                const cur = this.todayKey().slice(0, 7);
-                this.budgetMonth = k >= cur ? null : k;
+                const cur = this.todayKey().slice(0, 7), next = this.budgetNextMonth();
+                this.budgetMonth = k === cur ? null : k > next ? next : k;   // one month ahead at most
                 this.renderBudget();
             },
 
-            // cat = a category, or 'goal' for the savings goal
+            // cat = a category, or 'goal'; applies to the month on screen only
             setBudgetValue(cat, raw) {
                 const v = Number(raw);
                 if (String(raw).trim() === '' || !isFinite(v) || v < 0) {
                     this.showToast('Enter an amount of 0 or more', 'error');
                 } else {
-                    const b = JSON.parse(JSON.stringify(this.data.budget || this.BUDGET_START));
-                    const stored = this.convertAmount(v, this.data.activeCurrency || 'AUD', b.currency);
-                    if (cat === 'goal') b.savingsGoal = stored;
-                    else b.limits = Object.assign({}, b.limits, { [cat]: stored });
-                    this.data.budget = b;
-                    this.saveData();
+                    const month = this.budgetMonth || this.todayKey().slice(0, 7);
+                    this.saveBudgetMonth(month, (e, b) => {
+                        const n = e || { limits: {}, savingsGoal: 0 };
+                        const stored = this.convertAmount(v, this.data.activeCurrency || 'AUD', b.currency);
+                        if (cat === 'goal') n.savingsGoal = stored;
+                        else n.limits = Object.assign({}, n.limits, { [cat]: stored });
+                        return n;
+                    });
                 }
                 // Redraw after focus has moved on, then put it back where it went
                 setTimeout(() => {
@@ -5876,50 +5940,87 @@
                 const s = this.budgetStats(this.budgetMonth), f = (v) => this.fmtBud(v);
                 const [y, m] = s.month.split('-').map(Number);
                 const inputVal = (v) => Math.round(v * 100) / 100;
-                document.getElementById('bud-month-label').textContent = new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-                document.getElementById('bud-next').disabled = s.isNow;
+                const monthName = new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+                document.getElementById('bud-month-label').textContent = monthName;
+                document.getElementById('bud-next').disabled = s.month >= this.budgetNextMonth();
+                const ahead = !s.isNow && !s.isPast;
                 const dayWord = (n) => `${n} day${n === 1 ? '' : 's'}`;
 
+                const gap = s.goal - s.net;
                 const main = s.isNow
                     ? `<div class="bud-muted">${s.today < 0 ? 'Over today’s share' : 'Safe to spend today'}</div>
                        <div class="bud-value${s.today < 0 ? ' neg' : ''}" id="bud-today">${f(Math.abs(s.today))}</div>
                        <div class="bud-muted">${f(Math.max(0, s.week))} until Sunday · ${dayWord(s.daysLeft)} left</div>`
+                    : ahead
+                    ? `<div class="bud-muted">Planned spending</div>
+                       <div class="bud-value">${f(s.limit)}</div>
+                       <div class="bud-muted">About ${f(s.limit / s.days)} a day</div>`
                     : `<div class="bud-muted">Finished the month</div>
                        <div class="bud-value ${s.left < 0 ? 'neg' : 'pos'}">${f(Math.abs(s.left))} ${s.left < 0 ? 'over' : 'under'}</div>
-                       <div class="bud-muted">Against your current limits</div>`;
+                       <div class="bud-muted">Against that month’s limits</div>`;
+                document.getElementById('bud-subtitle').textContent = s.isNow ? 'What you can still spend this month' : ahead ? 'Plan next month before it starts' : s.set ? 'How that month went' : 'What you spent, from before you had a budget';
+                document.getElementById('bud-limits-title').textContent = s.set ? 'Monthly limits' : 'What you spent';
+                document.getElementById('bud-note').textContent = s.set ? `These limits and the goal are for ${monthName} only.${s.isNow ? ' Next month starts with a copy you can change.' : ahead && !(s.month in this.budgetData().months) ? ' Until you change something here, they follow this month’s.' : ''}` : '';
+                const usual = this.budgetUsual();
+                if (!s.set) {
+                    // Before budgeting: show the facts, judge nothing
+                    tiles.innerHTML = `
+                        <div class="bud-card main"><div class="bud-muted">No budget for this month</div>
+                            <div class="bud-value">${f(s.total + s.oneOffs)}</div><div class="bud-muted">Spent in total</div></div>
+                        <div class="bud-card"><div class="bud-muted">Came in</div><div class="bud-value">${f(s.income)}</div></div>
+                        <div class="bud-card"><div class="bud-muted">Saved that month</div><div class="bud-value ${s.net < 0 ? 'neg' : 'pos'}">${f(s.net)}</div><div class="bud-muted">No goal set</div></div>`;
+                    document.getElementById('bud-pace').innerHTML = '<button class="home-card-link" id="bud-add" onclick="app.addBudgetMonth()">Add a budget for this month</button>';
+                    document.getElementById('bud-rows').innerHTML = this.BUDGET_CATS.map(c => `<div class="bud-row plain"><div class="bud-name">${c}</div>
+                        <div class="bud-muted bud-bar">${s.total > 0 ? Math.round(s.spent[c] / s.total * 100) : 0}% of spending</div><div class="bud-limit">${f(s.spent[c])}</div></div>`).join('');
+                } else {
                 tiles.innerHTML = `
                     <div class="bud-card main">${main}</div>
+                    ${ahead ? `<div class="bud-card">
+                        <div class="bud-muted">Needs to come in</div>
+                        <div class="bud-value">${f(s.limit + s.goal)}</div>
+                        <div class="bud-muted">To cover your limits and your goal</div>
+                    </div>
                     <div class="bud-card">
+                        <div class="bud-muted bud-goal"><span>Plan to save</span><label for="bud-in-goal">Goal</label><input class="bud-input" id="bud-in-goal" type="number" min="0" step="any" value="${inputVal(s.goal)}" onchange="app.setBudgetValue('goal', this.value)"></div>
+                        <div class="bud-value">${f(s.goal)}</div>
+                    </div>` : `<div class="bud-card">
                         <div class="bud-muted">${s.left < 0 ? 'Over budget' : s.isNow ? 'Left this month' : 'Left over'}</div>
                         <div class="bud-value${s.left < 0 ? ' neg' : ''}">${f(Math.abs(s.left))}</div>
                         <div class="bud-muted">${f(s.total)} of ${f(s.limit)} used</div>
                     </div>
                     <div class="bud-card">
-                        <div class="bud-muted bud-goal"><label for="bud-in-goal">Saved ${s.isNow ? 'so far' : 'that month'}, goal</label><input class="bud-input" id="bud-in-goal" type="number" min="0" step="any" value="${inputVal(s.goal)}" onchange="app.setBudgetValue('goal', this.value)"></div>
+                        <div class="bud-muted bud-goal"><span>Saved ${s.isNow ? 'so far' : 'that month'}</span><label for="bud-in-goal">Goal</label><input class="bud-input" id="bud-in-goal" type="number" min="0" step="any" value="${inputVal(s.goal)}" onchange="app.setBudgetValue('goal', this.value)"></div>
                         <div class="bud-value ${s.net < 0 ? 'neg' : s.net >= s.goal ? 'pos' : ''}">${f(s.net)}</div>
+                        <div class="bud-goal-gap${gap <= 0 ? ' met' : ''}" id="bud-goal-gap">${gap > 0 ? f(gap) + (s.isNow ? ' to go to reach your goal' : ' short of your goal') : 'Goal reached' + (gap < -0.5 ? `, ${f(-gap)} extra` : '')}</div>
                         <div class="bud-muted">In ${f(s.income)}, out ${f(s.total + s.oneOffs)}</div>
-                    </div>`;
+                    </div>`}`;
 
-                document.getElementById('bud-pace').textContent = s.isNow ? `Line = today, ${Math.round(s.pace * 100)}% through the month` : '';
-                const usual = this.budgetUsual();
+                document.getElementById('bud-pace').innerHTML = s.isNow ? `Line = today, ${Math.round(s.pace * 100)}% through the month`
+                    : s.isPast ? '<button class="home-card-link" id="bud-remove" onclick="app.removeBudgetMonth()">Remove this month’s budget</button>' : '';
                 document.getElementById('bud-rows').innerHTML = this.BUDGET_CATS.map(c => {
                     const spent = s.spent[c], limit = s.limits[c], left = limit - spent, tone = this.budgetTone(s, c);
                     const pct = limit > 0 ? spent / limit * 100 : (spent > 0 ? 100 : 0);
                     return `<div class="bud-row">
                         <div><div class="bud-name">${c}</div><div class="bud-muted bud-left${tone === 'over' ? ' over' : ''}">${tone === 'over' ? f(-left) + ' over' : f(left) + ' left'}</div></div>
                         <div class="bud-bar">
-                            <div class="bud-track"><span class="bud-fill ${tone}" style="width:${Math.min(100, pct).toFixed(1)}%;"></span>${s.isNow ? `<span class="bud-now" style="left:${(s.pace * 100).toFixed(1)}%;"></span>` : ''}</div>
-                            <div class="bud-muted">${limit > 0 ? Math.round(pct) + '% used' : 'No limit set'}${tone === 'fast' ? ` with ${dayWord(s.daysLeft)} left` : ''}${usual[c] ? ` · usually ${f(usual[c])}` : ''}</div>
+                            <div class="bud-track"><span class="bud-fill" style="width:${Math.min(100, pct).toFixed(1)}%;"></span>${s.isNow ? `<span class="bud-now" style="left:${(s.pace * 100).toFixed(1)}%;"></span>` : ''}</div>
+                            <div class="bud-muted">${limit > 0 ? Math.round(pct) + '% used' : 'No limit set'}${tone === 'fast' ? `, going fast with ${dayWord(s.daysLeft)} left` : ''}${usual[c] ? ` · usually ${f(usual[c])}` : ''}</div>
                         </div>
                         <div class="bud-limit"><span>${f(spent)} /</span><input class="bud-input" id="bud-in-${c}" type="number" min="0" step="any" value="${inputVal(limit)}" aria-label="${c} monthly limit" onchange="app.setBudgetValue('${c}', this.value)"></div>
                     </div>`;
                 }).join('');
-                document.getElementById('bud-oneoffs').textContent = s.oneOffs ? `One-offs this month: ${f(s.oneOffs)}, not counted in the limits` : '';
+                }
+                document.getElementById('bud-oneoffs').textContent = s.oneOffs ? `One-offs this month: ${f(s.oneOffs)}, not counted ${s.set ? 'in the limits' : 'in the list above'}` : '';
 
-                const leaks = this.budgetLeaks();
+                const warn = this.budgetWarning(s), warnEl = document.getElementById('bud-warn');
+                warnEl.textContent = warn;
+                warnEl.style.display = warn ? 'block' : 'none';
+
+                const leaks = this.budgetLeaks(s.month);
+                document.getElementById('bud-leaks-sub').textContent = s.isPast ? `Repeat purchases in ${monthName}` : 'Repeat purchases, last 90 days';
                 document.getElementById('bud-leaks').innerHTML = leaks.length ? leaks.map(g => `
                     <div class="bud-leak"><span>${this.esc(g.name.charAt(0).toUpperCase() + g.name.slice(1))} <span class="bud-muted">${this.esc(g.cat)} · ${g.n} times, about ${f(g.sum / g.n)} each</span></span><b>${f(g.sum)}</b></div>`).join('')
-                    : '<div class="bud-muted">Nothing yet. Purchases with the same description show up here after four times.</div>';
+                    : `<div class="bud-muted">${s.isPast ? 'Nothing you bought three or more times that month.' : 'Nothing yet. Purchases with the same description show up here after four times.'}</div>`;
             },
 
             // Home: today's figure plus the three limits closest to running out
@@ -5928,15 +6029,45 @@
                 if (!el) return;
                 const s = this.budgetStats(), f = (v) => this.fmtBud(v);
                 const use = (c) => s.limits[c] > 0 ? s.spent[c] / s.limits[c] : (s.spent[c] > 0 ? 9 : 0);
-                const top = this.BUDGET_CATS.filter(c => s.spent[c] > 0 && !this.BUDGET_BILLS.includes(c)).sort((a, b) => use(b) - use(a)).slice(0, 3);
+                // Biggest spending first; fitHomeBudget() shows as many as the card has room for
+                const top = this.BUDGET_CATS.slice().sort((a, b) => (s.spent[b] || 0) - (s.spent[a] || 0));
                 el.innerHTML = `
                     <div class="bud-muted">${s.today < 0 ? 'Over today’s share' : 'Safe to spend today'}</div>
                     <div class="bud-value${s.today < 0 ? ' neg' : ''}" style="margin:2px 0;">${f(Math.abs(s.today))}</div>` +
                     top.map(c => {
                         const left = s.limits[c] - s.spent[c], tone = this.budgetTone(s, c);
                         return `<div class="bud-mini"><div><span>${c}</span><span>${tone === 'over' ? f(-left) + ' over' : f(left) + ' left'}</span></div>
-                            <div class="bud-track"><span class="bud-fill ${tone}" style="width:${Math.min(100, use(c) * 100).toFixed(1)}%;"></span></div></div>`;
-                    }).join('');
+                            <div class="bud-track"><span class="bud-fill" style="width:${Math.min(100, use(c) * 100).toFixed(1)}%;"></span></div></div>`;
+                    }).join('') + this.homeLatestExpenses();
+                this.fitHomeBudget();
+                const card = el.closest('.home-card');
+                if (!this._homeBudgetSize && window.ResizeObserver) {
+                    this._homeBudgetSize = new ResizeObserver(() => this.fitHomeBudget());
+                    this._homeBudgetSize.observe(card);
+                }
+            },
+
+            // Three bars at least; a card stretched taller shows more, up to
+            // every category. Only free-grid cards have a height of their own.
+            fitHomeBudget() {
+                const card = document.querySelector('.home-area-budget');
+                if (!card || !card.clientHeight) return;
+                const bars = [...card.querySelectorAll('.bud-mini')];
+                bars.forEach((b, i) => { b.style.display = i < 3 ? '' : 'none'; });
+                if (!card.closest('.free-grid') || this.isCompactLayout()) return;
+                for (const b of bars.slice(3)) {
+                    b.style.display = '';
+                    if (card.scrollHeight > card.clientHeight) { b.style.display = 'none'; break; }
+                }
+            },
+
+            homeLatestExpenses() {
+                const list = (this.data.expenses || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.id - a.id).slice(0, 3);
+                const now = new Date(), key = (n) => this.calDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
+                const when = (d) => d === key(0) ? 'today' : d === key(1) ? 'yesterday' : new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                return '<div class="home-fin-sec"><span class="home-card-title">Latest expenses</span><button class="home-card-link" onclick="app.openAddEntryModal(\'expense\')">+ Add</button></div>' +
+                    (list.length ? list.map(e => `<div class="home-fin-row"><span class="home-fin-label"><span>${this.esc(e.description || e.category)}</span><span class="home-fin-hint">${this.esc(e.category)}, ${when(String(e.date).slice(0, 10))}</span></span>
+                        <span class="home-fin-value">${this.fmtMoney(e.amount, e.currency)}</span></div>`).join('') : '<div class="home-empty">No expenses yet.</div>');
             },
 
             budgetPhoneHtml() {
@@ -5961,6 +6092,7 @@
                     text = 'One-off: this won’t count against your ' + cat + ' limit';
                 } else {
                     const s = this.budgetStats(date.slice(0, 7), this.editingEntryId || undefined);
+                    if (!s.set) return;
                     const amount = Number(val('entry-amount')) || 0;
                     const cur = val('entry-currency') || this.data.activeCurrency || 'AUD';
                     s.spent[cat] += this.formatAmountForDisplay(amount, cur);
@@ -7613,8 +7745,8 @@
                     const relCls = daysOut === 0 ? 'sub-due-now' : (daysOut <= 3 ? 'sub-due-soon' : '');
 
                     return `
-                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-2); padding-bottom:6px;">
-                            <div>
+                        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 10px; border-bottom:1px solid var(--border-2); padding-bottom:6px;">
+                            <div style="min-width:0;">
                                 <div style="font-weight:600; color:var(--text);">${this.esc(sub.name)}</div>
                                 <div style="font-size:11px; color:var(--text-muted);">${formattedDate} &middot; <span class="${relCls}">${this.subDueLabel(d)}</span></div>
                             </div>
@@ -8090,58 +8222,291 @@
 
             // ══ Theme / appearance ══
             // Each design preset pairs a color theme with a Home-tab layout.
-            // Appearance = Light/Dark + one accent colour (2026-11 redesign; the
-            // six colour families are gone). Swatches show the light-mode hue.
-            ACCENTS: [
-                { key: 'blue',     name: 'Blue',     sw: '#2563EB' },
-                { key: 'indigo',   name: 'Indigo',   sw: '#4F46E5' },
-                { key: 'teal',     name: 'Teal',     sw: '#0D9488' },
-                { key: 'emerald',  name: 'Emerald',  sw: '#059669' },
-                { key: 'rose',     name: 'Rose',     sw: '#E11D48' },
-                { key: 'amber',    name: 'Amber',    sw: '#D97706' },
-                { key: 'graphite', name: 'Graphite', sw: '#1F2937' },
-            ],
-
+            // Appearance = Light/Dark + the ambient light (2026-12; the
+            // fixed accent colours are gone).
             // Read a resolved CSS custom property (used for canvas/Chart.js colours).
             cssVar(name) {
-                return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+                const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+                if (name.startsWith('--accent')) this._noteAccent(v, { name });
+                return v;
             },
             rgba(name, alpha) {
-                return 'rgba(' + this.cssVar(name) + ',' + alpha + ')';
+                const v = 'rgba(' + this.cssVar(name) + ',' + alpha + ')';
+                if (name.startsWith('--accent')) this._noteAccent(v, { name, a: alpha });
+                return v;
+            },
+            _noteAccent(v, role) { (this._accentStrings = this._accentStrings || new Map()).set(v, role); },
+
+            // ══ AMBIENT LIGHT ══════════════════════════════════════════════
+            // Like a car's interior lighting: a slow-moving blend (or one
+            // colour) runs along the header, the dock and the card borders,
+            // and the accent (--accent*, buttons, bars, active tab) follows
+            // it. Saved in settings.light. Replaced the fixed accent colours
+            // in 2026-12; the old settings.accent is left alone because an
+            // older phone copy may still read it.
+            // The ten GLE themes, from the user's descriptions (2026-12-26)
+            LIGHT_BLENDS: [
+                { key: 'ocean', name: 'Ocean Blue', c: ['#0A5CFF', '#12C4F0', '#1E86FF'] },
+                { key: 'miami', name: 'Miami Rose', c: ['#FF4F9A', '#E62BE0', '#8F3DFF'] },
+                { key: 'malibu', name: 'Malibu Sunset', c: ['#FF7A1F', '#FF3D2E', '#FFC02E'] },
+                { key: 'burning', name: 'Burning Blue', c: ['#1450FF', '#1E96FF', '#1450FF', '#FF4A24'] },
+                { key: 'redmoon', name: 'Red Moon', c: ['#2438E0', '#7A2BE6', '#E0218F', '#E8152F'] },
+                { key: 'jungle', name: 'Jungle Green', c: ['#0FB868', '#E0DC5C', '#1FD1B8'] },
+                { key: 'ultramarine', name: 'Ultramarine', c: ['#2347F5', '#7A3DFF', '#3A6BFF'] },
+                { key: 'purplesky', name: 'Purple Sky', c: ['#A97BFF', '#6FA0FF', '#C58CFF'] },
+                { key: 'glacier', name: 'Glacier White', c: ['#FFFFFF', '#BFE6FF', '#EAF6FF'] },
+                { key: 'firered', name: 'Fire Red', c: ['#FF1F1F', '#FF7A1F', '#FF3B1F'] },
+            ],
+            // Blends removed on 2026-12-26 -> the closest GLE one
+            LIGHT_OLD: { night: 'ultramarine', sunset: 'malibu', aurora: 'jungle', ember: 'firered', violet: 'purplesky', rose: 'miami', forest: 'jungle' },
+            LIGHT_START: { mode: 'multi', blend: 'ocean', hue: 38, brightness: 80, speed: 3, edges: true, cards: true, backdrop: false, moving: true },
+            _lightPhase: 0,
+            LIGHT_CARDS: '.home-card, .home-hero, .stat-card, .chart-container, .more-section, .fin-sum-card, .fin-group, .bud-card, .mood-panel, .page-header, .fin-toolbar, .monthly-total, .exchange-section, .wk-card, .gp-card, .idea-card',   // same list as the .light-cards rule
+
+            lightSettings() {
+                const l = Object.assign({}, this.LIGHT_START, ((this.data && this.data.settings) || {}).light);
+                const num = (k, lo, hi) => { const v = Number(l[k]); l[k] = isFinite(v) ? Math.min(hi, Math.max(lo, v)) : this.LIGHT_START[k]; };
+                num('hue', 0, 63); num('brightness', 0, 100); num('speed', 1, 10);
+                l.blend = this.LIGHT_OLD[l.blend] || l.blend;
+                if (!this.LIGHT_BLENDS.some(b => b.key === l.blend)) l.blend = this.LIGHT_START.blend;
+                // On by default even when Windows animations are off: the slow
+                // drift was asked for, and the pop-up has its own pause button
+                return l;
+            },
+
+            // One of 64 single colours
+            lightHue(i) {
+                const h = i / 64 * 360, f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (0.6 - 0.4 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+                return [f(0), f(8), f(4)];
+            },
+            _mix(a, b, t) { return a.map((v, i) => v + (b[i] - v) * t); },
+            _rgb(c) { return `rgb(${c.map(Math.round).join(', ')})`; },
+            _lum(c) {
+                const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            },
+            lightStops(l) {
+                if (l.mode === 'single') { const c = this.lightHue(l.hue), d = this._mix(c, [0, 0, 0], 0.5); return [c, d, c]; }
+                return this.LIGHT_BLENDS.find(b => b.key === l.blend).c.map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
+            },
+            // Colour at point p (0–1) of the loop
+            lightAt(stops, p) {
+                const x = ((p % 1) + 1) % 1 * stops.length, i = Math.floor(x);
+                return this._mix(stops[i], stops[(i + 1) % stops.length], x - i);
+            },
+
+            // The raw light colour can be too dark or too pale to read, so the
+            // accent is pushed to 4.5:1 against the card: lighter in dark mode
+            // (dark text on it), darker in light mode (white text on it).
+            lightAccentVars(raw, raw2, dark) {
+                const W = [255, 255, 255], K = [0, 0, 0], card = dark ? [21, 21, 21] : W;
+                // Finds the exact amount needed: fixed steps would make the colour hop
+                const fit = (c) => {
+                    const ok = (x) => dark ? (this._lum(x) + 0.05) / (this._lum(card) + 0.05) >= 4.6 : 1.05 / (this._lum(x) + 0.05) >= 4.6;
+                    if (ok(c)) return c.map(Math.round);
+                    let lo = 0, hi = 1;
+                    for (let n = 0; n < 10; n++) { const t = (lo + hi) / 2; if (ok(this._mix(c, dark ? W : K, t))) hi = t; else lo = t; }
+                    return this._mix(c, dark ? W : K, hi).map(Math.round);
+                };
+                const a = fit(raw), strong = dark ? this._mix(a, W, 0.45) : this._mix(a, K, 0.2);
+                const tint = (t) => this._rgb(this._mix(card, a, t));
+                return {
+                    '--accent': this._rgb(a), '--accent-2': this._rgb(fit(raw2)), '--accent-dark': this._rgb(strong),
+                    '--accent-soft': tint(dark ? 0.16 : 0.1), '--accent-soft-2': tint(dark ? 0.23 : 0.16),
+                    '--accent-border': tint(dark ? 0.5 : 0.45), '--accent-soft-border': tint(dark ? 0.34 : 0.28),
+                    '--accent-rgb': a.join(','), '--accent-dark-rgb': strong.map(Math.round).join(','),
+                    '--on-accent': dark ? '#0B0B0B' : '#FFFFFF',
+                };
+            },
+
+            // Read settings.light and set everything up; call after any change
+            applyLight() {
+                const l = this._light = this.lightSettings(), root = document.documentElement;
+                this._lightStops = this.lightStops(l);
+                root.classList.toggle('light-edges', l.edges && l.brightness > 0);
+                root.classList.toggle('light-cards', l.cards && l.brightness > 0);
+                root.style.setProperty('--light-k', l.brightness / 100);
+                const s = this._lightStops.map(c => this._rgb(c));
+                root.style.setProperty('--light-strip', `linear-gradient(90deg, ${[...s, ...s, s[0]].join(', ')})`);
+                this.lightCycle = 66 - 6 * l.speed;   // seconds for one full loop
+                this.syncLightStrips();
+                this.paintLight(true);
+                try {
+                    localStorage.setItem('lmLight', JSON.stringify({ mode: root.getAttribute('data-theme'), css: root.style.cssText }));
+                    localStorage.removeItem('lmAccent');
+                } catch (e) {}
+                clearInterval(this._lightTimer);
+                this._lightLast = performance.now();
+                if (l.moving) this._lightTimer = setInterval(() => this.tickLight(), Math.max(50, Math.min(300, this.lightCycle * 8)));   // small steps, so it reads as a fade
+            },
+
+            // The strips slide by themselves (CSS, off the main thread); this
+            // only sets their pace and lines them up with the accent.
+            syncLightStrips() {
+                document.querySelectorAll('.amb i').forEach(el => (el.getAnimations ? el.getAnimations() : []).forEach(a => {
+                    a.playbackRate = 60 / this.lightCycle;
+                    a.currentTime = this._lightPhase * 60000;
+                    if (this._light.moving) a.play(); else a.pause();
+                }));
+            },
+
+            tickLight() {
+                const now = performance.now(), dt = Math.min(1, (now - this._lightLast) / 1000);
+                this._lightLast = now;
+                if (document.hidden) return;
+                this._lightPhase = (this._lightPhase + dt / this.lightCycle) % 1;
+                this.paintLight(false);
+            },
+
+            paintLight(all) {
+                const l = this._light, root = document.documentElement, dark = root.getAttribute('data-theme') === 'dark';
+                const p = this._lightPhase, now = performance.now();
+                let border = '';
+                if (l.cards || l.edges) {
+                    const line = dark ? [42, 42, 42] : [226, 229, 234];
+                    const at = (x) => this._rgb(this._mix(line, this.lightAt(this._lightStops, p + x), l.brightness / 100));
+                    border = `linear-gradient(100deg, ${at(0)}, ${at(0.2)}, ${at(0.4)}, ${at(0.6)})`;
+                    const tab = l.cards && document.querySelector('.tab-content.active');
+                    if (tab) tab.querySelectorAll(this.LIGHT_CARDS).forEach(el => el.style.setProperty('--light-now', border));
+                }
+                // The accent fades in small steps, one per tick. If a step is
+                // slow on this device, the next one waits so the light never
+                // takes more than about a sixth of the time.
+                const single = l.mode === 'single';
+                if (!all && (single || now - (this._accentAt || 0) < (this._accentGap || 0))) return;
+                this._accentAt = now;
+                const raw = single ? this._lightStops[0] : this.lightAt(this._lightStops, p);
+                const vars = this.lightAccentVars(raw, single ? this._mix(raw, [0, 0, 0], 0.12) : this.lightAt(this._lightStops, p + 0.1), dark);
+                const names = Object.keys(vars), g = l.backdrop ? 0.16 * l.brightness / 100 : 0;
+                ['--glow-1', '--glow-2', '--glow-3'].forEach((k, i) => document.body.style.setProperty(k, g || !dark ? `rgba(${vars['--accent-rgb']},${(g || [0.06, 0.04, 0.03][i]).toFixed(3)})` : 'transparent'));
+                if (border) vars['--light-line'] = border;
+                const around = all ? null : this.lightAroundRows();
+                if (around) {
+                    around.forEach(el => { for (const k in vars) el.style.setProperty(k, vars[k]); });
+                    this._lightAround = around;
+                } else {
+                    (this._lightAround || []).forEach(el => [...names, '--light-line'].forEach(k => el.style.removeProperty(k)));
+                    this._lightAround = null;
+                    for (const k in vars) root.style.setProperty(k, vars[k]);
+                    this.recolourCharts();
+                }
+                if (!all) {
+                    document.body.offsetHeight;   // do the restyle now so it can be timed
+                    this._accentGap = (performance.now() - now) * 5;
+                }
+            },
+
+            // Changing the accent on <html> restyles every row of the Expenses
+            // table (hundreds, none of which use it). While that tab is open the
+            // accent is set on everything around the rows instead; <html>
+            // catches up on the next tab switch.
+            lightAroundRows() {
+                const rows = document.getElementById('expense-table-body');
+                if (!rows || !rows.closest('.tab-content.active')) return null;
+                const out = [];
+                for (let el = rows; el !== document.body; el = el.parentElement) {
+                    for (const sib of el.parentElement.children) if (sib !== el && !/^(SCRIPT|STYLE)$/.test(sib.tagName)) out.push(sib);
+                }
+                return out;
+            },
+
+            // Charts are drawn with plain colour strings. cssVar()/rgba() note
+            // every accent string they hand out, so those (and only those) can
+            // be swapped for the current one.
+            recolourCharts() {
+                const known = this._accentStrings;
+                if (!known || !known.size || !window.Chart || !Chart.instances) return;
+                const fresh = new Map(), vals = {};
+                const val = (n) => vals[n] || (vals[n] = document.documentElement.style.getPropertyValue(n).trim());
+                const swap = (v) => {
+                    if (Array.isArray(v)) return v.map(swap);
+                    const role = typeof v === 'string' && known.get(v);
+                    if (!role) return v;
+                    const s = role.a === undefined ? val(role.name) : `rgba(${val(role.name)},${role.a})`;
+                    fresh.set(s, role);
+                    return s;
+                };
+                Object.values(Chart.instances).forEach(ch => {
+                    // Leave a chart alone while it draws itself in, or it would snap to the end
+                    const busy = Chart.animator && Chart.animator.running(ch);
+                    let hit = false;
+                    ch.data.datasets.forEach(ds => ['borderColor', 'backgroundColor', 'hoverBackgroundColor', 'pointBackgroundColor', 'pointBorderColor'].forEach(k => {
+                        const v = ds[k];
+                        if (typeof v !== 'string' && !Array.isArray(v)) return;
+                        const mine = (Array.isArray(v) ? v : [v]).filter(x => known.has(x));
+                        if (!mine.length) return;
+                        if (busy) { mine.forEach(x => fresh.set(x, known.get(x))); return; }
+                        ds[k] = swap(v); hit = true;
+                    }));
+                    if (hit && ch.canvas && ch.canvas.offsetParent) ch.update('none');
+                });
+                this._accentStrings = fresh;
+            },
+
+            // ── The Lights pop-up ──
+            toggleLightPanel(open) {
+                const el = document.getElementById('light-panel'), btn = document.getElementById('light-btn');
+                const show = open === undefined ? !el.classList.contains('open') : open;
+                const had = el.contains(document.activeElement);
+                el.classList.toggle('open', show);
+                btn.setAttribute('aria-expanded', show);
+                if (show) this.renderLightPanel();
+                else if (had) btn.focus();
+            },
+
+            setLight(change, live) {
+                if (!this.data.settings) this.data.settings = {};
+                this.data.settings.light = Object.assign({}, this.data.settings.light, change);
+                this.applyLight();
+                if (live) { this.renderLightValues(); return; }   // still dragging a slider
+                this.saveData();
+                this.renderLightPanel();
+            },
+
+            renderLightValues() {
+                const l = this._light;
+                document.getElementById('light-bright-v').textContent = l.brightness ? l.brightness + '%' : 'Off';
+                document.getElementById('light-speed-v').textContent = l.speed <= 3 ? 'Calm' : l.speed <= 7 ? 'Medium' : 'Lively';
+                document.getElementById('light-hue-v').style.background = this._rgb(this.lightHue(l.hue));
+            },
+
+            renderLightPanel() {
+                const l = this._light, on = (id, v) => { const b = document.getElementById(id); b.classList.toggle('active', v); b.setAttribute('aria-pressed', v); };
+                on('light-multi', l.mode === 'multi'); on('light-single', l.mode === 'single');
+                on('light-edges', l.edges); on('light-cards', l.cards); on('light-backdrop', l.backdrop);
+                document.getElementById('light-blends').style.display = l.mode === 'multi' ? '' : 'none';
+                document.getElementById('light-hue-row').style.display = l.mode === 'single' ? '' : 'none';
+                const wrap = document.getElementById('light-blends');
+                if (!wrap.children.length) wrap.innerHTML = this.LIGHT_BLENDS.map(b => `<button class="light-blend" data-blend="${b.key}" onclick="app.setLight({ blend: '${b.key}' })"><span style="background:linear-gradient(90deg, ${b.c.join(', ')});"></span>${b.name}</button>`).join('');
+                [...wrap.children].forEach(b => { const v = b.dataset.blend === l.blend; b.classList.toggle('active', v); b.setAttribute('aria-pressed', v); });
+                document.getElementById('light-hue').value = l.hue;
+                document.getElementById('light-bright').value = l.brightness;
+                document.getElementById('light-speed').value = l.speed;
+                document.getElementById('light-move').textContent = l.moving ? 'Pause movement' : 'Start movement';
+                this.renderLightValues();
             },
 
             applyTheme() {
                 const st = (this.data && this.data.settings) || {};
                 const mode = st.themeMode === 'dark' ? 'dark' : 'light';
-                const accent = this.ACCENTS.some(a => a.key === st.accent) ? st.accent : 'blue';
                 const root = document.documentElement;
                 root.setAttribute('data-theme', mode);
-                root.setAttribute('data-accent', accent);
                 // Themes are colour-only; Home geometry belongs to the layout editor.
                 root.setAttribute('data-home-layout', 'sidekick');
                 try {
                     localStorage.setItem('lmTheme', mode);
-                    localStorage.setItem('lmAccent', accent);
                     localStorage.removeItem('lmHomeLayout');
                 } catch (e) {}
+                this.applyLight();
+                this.renderTopIcons();
             },
 
+            // No argument switches to the other one
             setThemeMode(mode) {
                 if (!this.data.settings) this.data.settings = {};
-                this.data.settings.themeMode = mode;
+                this.data.settings.themeMode = mode || (this.data.settings.themeMode === 'dark' ? 'light' : 'dark');
                 this.applyTheme();
                 this.saveData();
-                this.renderAppearance();
-                this._refreshAfterThemeChange();
-            },
-
-            setAccent(key) {
-                if (!this.ACCENTS.some(a => a.key === key)) return;
-                if (!this.data.settings) this.data.settings = {};
-                this.data.settings.accent = key;
-                this.applyTheme();
-                this.saveData();
-                this.renderAppearance();
                 this._refreshAfterThemeChange();
             },
 
@@ -8156,7 +8521,6 @@
             },
 
             openThemeModal() {
-                this.renderAppearance();
                 this.renderSettingsExtras();
                 document.getElementById('settings-drawer').classList.add('open');
                 document.getElementById('settings-backdrop').classList.add('open');
@@ -8378,8 +8742,7 @@
             buildPhoneLauncher() {
                 const el = document.getElementById('phone-launcher');
                 if (!el) return;
-                const hour = new Date().getHours();
-                const greeting = hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
+                const greeting = this.homeGreeting();
                 const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
                 const tabs = this.mobileNavTabs().filter(t => t.tab !== 'home');
                 el.innerHTML =
@@ -8555,7 +8918,7 @@
             TOUR_STEPS: [
                 { title: 'Welcome to Life Manager', text: 'This one-minute tour shows you around. You can replay it anytime from Settings (the gear at the bottom-left) under "Tutorial".' },
                 { target: '.rail', title: 'Everything lives here', text: 'The dock at the bottom switches between areas — Finance, Goals, Planner, Ideas and Fitness. Click any item to jump to that page.' },
-                { target: '#view-toggle', title: 'One wallet, two currencies', text: 'Show every total in AUD or THB. Amounts convert automatically using a live exchange rate.' },
+                { target: '#view-toggle', title: 'One wallet, two currencies', text: 'Press this to show every total in AUD or THB. Amounts convert automatically using a live exchange rate.' },
                 { tab: 'home', target: '.tab-content[data-tab="home"]', title: 'Home — your daily briefing', text: 'Clock, weather, headlines, plus shortcuts into your calendar, finances and subscriptions. It refreshes every time you open the app.' },
                 { tab: 'income', target: '.tab-content[data-tab="income"] .fin-add-btn', title: 'Record money coming in', text: 'Click "+ Add Entry" to log income — date, amount, currency and which account it landed in. Search and month filters live in the toolbar.' },
                 { tab: 'expenses', target: '.tab-content[data-tab="expenses"] .fin-add-btn', title: 'Track your spending', text: 'Expenses work the same way, with categories so you can see where the money goes. Filter by date, account or category anytime.' },
@@ -8563,7 +8926,7 @@
                 { tab: 'more', target: '.tab-content[data-tab="more"] .page-header', title: 'Setup & your data', text: 'Manage accounts, the exchange rate and subscriptions here — and export a backup of your data. (It also backs itself up automatically every day.)' },
                 { tab: 'checklist', target: '.tab-content[data-tab="checklist"] .page-header', title: 'Daily habits', text: 'Tick off habits day by day. Build and edit the habit list itself in the Goal Library.' },
                 { tab: 'calendar', target: '.tab-content[data-tab="calendar"] .page-header', title: 'Plan your days', text: 'The Calendar holds events and plans. Whiteboard and Notes (next to it in the dock) are for freeform sketching and quick notes.' },
-                { target: '.brand-settings', title: 'Make it yours', text: 'Settings holds light/dark mode and your accent colour, weather city, time zone, hiding tabs you don\'t use, layout editing, app updates — and this tutorial, whenever you want it again.' },
+                { target: '.brand-settings', title: 'Make it yours', text: 'The icons at the top right switch currency, clock, ambient light, dark mode and card layout. Settings holds weather city, time zone, hiding tabs you don\'t use, app updates — and this tutorial, whenever you want it again.' },
                 { title: 'That\'s it — enjoy!', text: 'Your data saves automatically on this computer. Add your first income or expense to bring the Dashboard to life.' }
             ],
             _tourIdx: -1,
@@ -8673,22 +9036,6 @@
                 tip.style.top = Math.round(Math.min(Math.max(ty, m), vh - th - m)) + 'px';
             },
 
-            renderAppearance() {
-                const st = this.data.settings || {};
-                const mode = st.themeMode === 'dark' ? 'dark' : 'light';
-                const modeWrap = document.getElementById('theme-mode-toggle');
-                if (modeWrap) modeWrap.querySelectorAll('.fin-pill').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-                const row = document.getElementById('accent-row');
-                if (!row) return;
-                const current = this.ACCENTS.some(a => a.key === st.accent) ? st.accent : 'blue';
-                row.innerHTML = this.ACCENTS.map(a => `
-                    <button class="accent-sw${a.key === current ? ' active' : ''}" style="--sw:${a.sw};" onclick="app.setAccent('${a.key}')" title="${a.name}" aria-label="${a.name} accent">
-                        <span></span>
-                    </button>`).join('');
-                const name = document.getElementById('accent-name');
-                if (name) name.textContent = (this.ACCENTS.find(a => a.key === current) || {}).name || '';
-            },
-
             // ══ Home (morning briefing) ══
             // Live briefing built from free, keyless sources fetched via the
             // main process: Open-Meteo (weather) + RSS feeds (news). Refreshed
@@ -8703,6 +9050,12 @@
                 feeds: [
                     { name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
                     { name: 'Google World', url: 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-TH&gl=TH&ceid=TH:en' }
+                ],
+                // Finance card: gold first, then stocks, the Fed and currencies
+                markets: [
+                    { name: 'Gold', url: 'https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=intitle%3Agold%20%28site%3Areuters.com%20OR%20site%3Acnbc.com%20OR%20site%3Abloomberg.com%20OR%20site%3Amarketwatch.com%20OR%20site%3Afxempire.com%20OR%20site%3Akitco.com%20OR%20site%3Afinance.yahoo.com%29%20when%3A3d' },
+                    { name: 'Stocks', url: 'https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%28intitle%3Astocks%20OR%20intitle%3A%22Wall%20Street%22%20OR%20intitle%3ANasdaq%20OR%20intitle%3AFed%29%20%28site%3Areuters.com%20OR%20site%3Acnbc.com%20OR%20site%3Abloomberg.com%20OR%20site%3Amarketwatch.com%20OR%20site%3Afxempire.com%20OR%20site%3Akitco.com%20OR%20site%3Afinance.yahoo.com%29%20when%3A3d' },
+                    { name: 'FXStreet', url: 'https://www.fxstreet.com/rss/news' }
                 ]
             },
 
@@ -8713,6 +9066,8 @@
                     const el = document.getElementById('home-clock');
                     if (!el) return;
                     const now = new Date();
+                    const minute = Math.floor(now / 60000);
+                    if (minute !== this._heroMinute) { this._heroMinute = minute; if (this.data) this.paintHero(); }
                     const tz = (this.data && this.data.settings && this.data.settings.timezone) || 'system';
                     let hh, mm, ss, dateStr;
                     if (tz !== 'system') {
@@ -8732,9 +9087,42 @@
                     el.innerHTML = `${hh}:${mm}<span class="home-clock-sec">:${ss}</span>`;
                     const sub = document.getElementById('home-clock-sub');
                     if (sub) sub.textContent = dateStr;
+                    this.drawDial(Number(hh), Number(mm), Number(ss));
                 };
+                this._clockTick = tick;
                 tick();
                 if (!this._clockTimer) this._clockTimer = setInterval(tick, 1000);
+            },
+
+            // Home clock: digital, or a cockpit-style dial whose rim is the
+            // ambient light. The button beside the light bulb switches.
+            toggleClockFace() {
+                if (!this.data.settings) this.data.settings = {};
+                const analog = this.data.settings.clockFace !== 'analog';
+                this.data.settings.clockFace = analog ? 'analog' : 'digital';
+                this.saveData();
+                if (this._clockTick) this._clockTick();
+                const home = document.querySelector('.tab-content[data-tab="home"]');
+                if (!home.classList.contains('active')) this.showToast(`Home now shows the ${analog ? 'analog' : 'digital'} clock`);
+            },
+
+            drawDial(h, m, s) {
+                const dial = document.getElementById('home-dial'), btn = document.getElementById('clock-btn');
+                const analog = ((this.data && this.data.settings) || {}).clockFace === 'analog';
+                dial.closest('.home-card').classList.toggle('analog', analog);
+                btn.setAttribute('aria-pressed', analog);
+                if (!analog) return;
+                if (!dial.firstChild) {
+                    const marks = Array.from({ length: 60 }, (_, i) => `<line x1="100" y1="11" x2="100" y2="${i % 5 ? 16 : 24}" stroke="var(${i % 5 ? '--text-muted' : '--text'})" stroke-width="${i % 5 ? 1.5 : 4}" stroke-linecap="round" transform="rotate(${i * 6} 100 100)"/>`).join('');
+                    const hand = (k, y2, w, c, y1) => `<line data-hand="${k}" x1="100" y1="${y1}" x2="100" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+                    dial.innerHTML = `<circle cx="100" cy="100" r="97" fill="none" stroke="var(--accent)" stroke-width="3"/>${marks}
+                        <text x="100" y="39">12</text><text x="162" y="100">3</text><text x="100" y="162">6</text><text x="38" y="100">9</text>
+                        ${hand('h', 56, 7, 'var(--text)', 100)}${hand('m', 30, 4, 'var(--text)', 100)}${hand('s', 18, 2.5, 'var(--viv-red)', 118)}
+                        <circle cx="100" cy="100" r="10" fill="var(--text-2)"/><circle cx="100" cy="100" r="4" fill="var(--viv-red)"/>`;
+                }
+                const turn = { h: (h % 12) * 30 + m / 2 + s / 120, m: m * 6 + s / 10, s: s * 6 };
+                dial.querySelectorAll('[data-hand]').forEach(el => el.setAttribute('transform', `rotate(${turn[el.dataset.hand]} 100 100)`));
+                dial.setAttribute('aria-label', `Clock, ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
             },
 
             async initBriefing() {
@@ -8753,7 +9141,7 @@
             // Forecast URL for the configured location (Settings → Weather location)
             weatherUrl() {
                 const w = (this.data && this.data.settings && this.data.settings.weather) || { lat: 13.75, lon: 100.52 };
-                return `https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=1`;
+                return `https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`;
             },
 
             // One news feed → parsed items, in whichever environment we're in.
@@ -8788,7 +9176,7 @@
                 const src = this._briefingSources;
                 const results = await Promise.all([
                     this.fetchTextAny(this.weatherUrl()),
-                    ...src.feeds.map(f => this.fetchFeedItems(f))
+                    ...src.feeds.concat(src.markets).map(f => this.fetchFeedItems(f))
                 ]);
 
                 let weather = null;
@@ -8799,6 +9187,7 @@
                             temp: Math.round(j.current.temperature_2m),
                             code: j.current.weather_code,
                             max: Math.round(j.daily.temperature_2m_max[0]),
+                            min: Math.round(j.daily.temperature_2m_min[0]),
                             rain: j.daily.precipitation_probability_max[0]
                         };
                     }
@@ -8831,13 +9220,16 @@
                     if (news.length >= 24) break;
                 }
 
-                if (news.length || weather) {
-                    const hour = new Date().getHours();
+                const markets = this.pickMarketNews(src.markets.map((f, i) => results[1 + src.feeds.length + i] || []));
+                const had = this.homeBriefing || {};
+
+                if (news.length || markets.length || weather) {
                     this.homeBriefing = {
                         generatedAt: new Date().toISOString(),
-                        greeting: hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.',
                         weather,
                         news,
+                        // Keep the last finance headlines if only those feeds failed
+                        markets: markets.length ? markets : (had.markets || []),
                         breaking: []
                     };
                     try { localStorage.setItem('homeLiveBriefing', JSON.stringify(this.homeBriefing)); } catch (e) {}
@@ -8846,6 +9238,40 @@
                 // staleness dot in the hero tells the story.
                 this.renderHome();
                 this.renderBreaking();
+            },
+
+            // Finance headlines: well-known publishers only, sorted into topics
+            // by their wording, then dealt out gold, stocks, economy, forex so
+            // gold is always near the top. Newest first within each topic.
+            // Markets close at weekends, so a thin day reaches back 3 days.
+            pickMarketNews(lists) {
+                const PUB = /reuters|bloomberg|cnbc|marketwatch|wall street journal|wsj|financial times|barron|kitco|fxstreet|fx ?empire|investing\.com|yahoo/i;
+                const topicOf = t =>
+                    /gold (loan|coin|eagle|recycling|miners? index)|jewel|medal|tola|tael|carat|karat|bangle|overview|quote|price today|market size|cagr|profile|biography|options chain|returns chart|seasonal|\b[23]x\b|corporation|\([a-z]+\.[a-z]+\)/i.test(t) ? null
+                    : /\b(gold|xau|bullion|silver|precious metals?)\b/i.test(t) ? 'Gold'
+                    : /\b(stocks?|shares|wall street|nasdaq|s&p|dow|equit(y|ies)|nvidia|futures)\b/i.test(t) ? 'Stocks'
+                    : /\b(fed|fomc|powell|inflation|cpi|payrolls|jobs report|treasur(y|ies)|yields?|rate (hike|cut)s?|oil|crude|opec|gdp|tariffs?)\b/i.test(t) ? 'Economy'
+                    : /\b(dollar|euro|yen|pound|franc|forex|[a-z]{3}\/[a-z]{3})\b/i.test(t) ? 'Forex' : null;
+                const seen = new Set(), all = [];
+                lists.forEach(items => items.forEach(it => {
+                    // Google News writes "Headline - Publisher"
+                    const cut = it.title.lastIndexOf(' - ');
+                    const google = it.source !== 'FXStreet';
+                    const pub = google ? (cut > 0 ? it.title.slice(cut + 3) : '') : it.source;
+                    const title = google && cut > 0 ? it.title.slice(0, cut) : it.title;
+                    const topic = topicOf(title);
+                    const k = title.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).slice(0, 6).join(' ');
+                    if (!topic || !it.date || !PUB.test(pub) || seen.has(k)) return;
+                    seen.add(k);
+                    all.push({ title, topic, date: it.date, url: it.url, pub: pub.replace(/\.com$/i, '') });
+                }));
+                const within = h => all.filter(it => it.date >= Date.now() - h * 60 * 60 * 1000);
+                const pick = within(24).length >= 10 ? within(24) : within(72);
+                pick.sort((a, b) => b.date - a.date);
+                const topics = ['Gold', 'Stocks', 'Economy', 'Forex'].map(t => pick.filter(it => it.topic === t));
+                const out = [];
+                while (out.length < 24 && topics.some(t => t.length)) topics.forEach(t => { if (t.length) out.push(t.shift()); });
+                return out.slice(0, 24).map(it => ({ title: it.title, topic: it.topic, url: it.url, source: it.pub, date: it.date }));
             },
 
             // Minimal RSS/Atom parser — enough for headline feeds.
@@ -8863,7 +9289,7 @@
                         if (title.trim()) out.push({ title: title.trim(), url: url.trim(), date, source: sourceName });
                     });
                 } catch (e) {}
-                return out.slice(0, 25);
+                return out.sort((a, b) => b.date - a.date).slice(0, 60);
             },
 
             homeTimeAgo(ts) {
@@ -8880,7 +9306,9 @@
             // the built-ins below are used as-is (nothing is written), so a
             // device that never touches quotes never pushes 42 of them to sync.
             // settings.pinnedQuote holds the id of a quote that always shows;
-            // otherwise each visit to Home draws a random one.
+            // otherwise one shows for 3 hours, then the next is
+            // drawn from those not shown yet this round. A new round starts only
+            // when every quote has had its turn, so all show equally often.
             QUOTES: [
                 { t: 'The secret of getting ahead is getting started.', a: 'Mark Twain' },
                 { t: 'Well done is better than well said.', a: 'Benjamin Franklin' },
@@ -8941,12 +9369,20 @@
                 return this.data.quotes;
             },
 
-            _homeQuoteId: null,
-            // A new random quote, never the one already showing
+            QUOTE_MS: 3 * 60 * 60 * 1000,
+            _quoteRound: null,        // { id, at, seen:[ids] }, kept on this device
             rollHomeQuote() {
                 const list = this.quoteList();
-                const pool = list.length > 1 ? list.filter(q => q.id !== this._homeQuoteId) : list;
-                this._homeQuoteId = pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null;
+                const old = this._quoteRound || {};
+                let seen = (old.seen || []).filter(id => list.some(q => q.id === id));
+                let pool = list.filter(q => !seen.includes(q.id));
+                if (!pool.length) {
+                    seen = [];
+                    pool = list.length > 1 ? list.filter(q => q.id !== old.id) : list;
+                }
+                const id = pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null;
+                this._quoteRound = { id, at: Date.now(), seen: id ? seen.concat(id) : [] };
+                try { localStorage.setItem('homeQuoteRound', JSON.stringify(this._quoteRound)); } catch (e) {}
             },
 
             homeQuote() {
@@ -8954,8 +9390,109 @@
                 const pin = this.data.settings && this.data.settings.pinnedQuote;
                 const pinned = pin && list.find(q => q.id === pin);
                 if (pinned) return pinned;
-                if (!list.some(q => q.id === this._homeQuoteId)) this.rollHomeQuote();
-                return list.find(q => q.id === this._homeQuoteId) || null;
+                if (!this._quoteRound) {
+                    try { this._quoteRound = JSON.parse(localStorage.getItem('homeQuoteRound')); } catch (e) {}
+                }
+                const r = this._quoteRound, age = r ? Date.now() - r.at : -1;
+                if (!(age >= 0 && age < this.QUOTE_MS) || !list.some(q => q.id === r.id)) this.rollHomeQuote();
+                return list.find(q => q.id === this._quoteRound.id) || null;
+            },
+
+            // ══ Home greeting ══
+            // Opening the app (or coming back after 2 hours) gets a welcome for
+            // 10 minutes. After that it changes every hour, turning between the
+            // weather, the time of day and the day of the week, and straight
+            // away when the weather or the part of the day changes. The line
+            // shown longest ago always goes next.
+            GREETINGS: {
+                welcome: ['Welcome back.', 'Good to see you again.', 'Ready when you are.', 'Everything is set.', 'All systems ready.', 'Right where you left off.'],
+                morning: ['Good morning.', 'Ready for today?', 'A fresh start.', 'Let’s get moving.', 'The day is yours.', 'Rise and shine.'],
+                afternoon: ['Good afternoon.', 'Keep the momentum going.', 'Halfway there.', 'How is today going?', 'Stay on course.', 'Still plenty of day left.'],
+                evening: ['Good evening.', 'Time to ease off the pedal.', 'How did today go?', 'The evening is yours.', 'Nice work today.', 'Cruise into the evening.'],
+                night: ['Good night.', 'Winding down?', 'Quiet hours.', 'Rest well tonight.', 'Tomorrow is a new road.', 'Still up?'],
+                sunny: ['Sunny out there.', 'Clear skies, open road.', 'A bright day for it.', 'Sunglasses on.', 'Perfect day for a drive.'],
+                clearnight: ['Clear skies tonight.', 'A calm, clear night.', 'Perfect night for a drive.', 'The stars are out.'],
+                hot: ['It’s a hot one today.', 'Keep cool out there.', 'Air con weather.', 'Drink plenty of water today.'],
+                cold: ['Chilly out there.', 'Bundle up today.', 'Heated seat weather.', 'Perfect weather for a hot coffee.'],
+                gloomy: ['Grey skies, clear mind.', 'A moody sky today.', 'Clouds outside, focus inside.', 'Overcast, but we carry on.'],
+                rain: ['Rainy out there. Drive safe.', 'Take an umbrella.', 'Wipers on, take it slow.', 'Cosy weather.', 'Let it rain.'],
+                storm: ['Stormy out there. Stay safe.', 'Thunder about. Best stay in.', 'Rough weather. Take it easy.'],
+                fog: ['Misty out there. Lights on.', 'Low visibility, clear goals.', 'Foggy roads. Take it slow.'],
+                snow: ['Snow outside. Stay warm.', 'A white day out there.'],
+                days: [
+                    ['Slow Sunday.', 'Recharge today.'], ['New week, fresh start.', 'Monday. Let’s set the pace.'],
+                    ['Tuesday. Keep rolling.', 'Building momentum.'], ['Midweek already.', 'Halfway through the week.'],
+                    ['Almost Friday.', 'One more push.'], ['Happy Friday.', 'Finish the week strong.'],
+                    ['Happy Saturday.', 'Enjoy the weekend.']
+                ]
+            },
+            _greet: null,             // { text, until, part, wx, welcome, turn }
+            _greetTick: 0,
+
+            dayPart(h) { return h < 5 || h >= 21 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'; },
+
+            // The weather as one of the GREETINGS lists; null when unknown or old
+            weatherMood(h) {
+                const b = this.homeBriefing, w = b && b.weather;
+                if (!w || !(Date.now() - new Date(b.generatedAt).getTime() < 3 * 60 * 60 * 1000)) return null;
+                const c = w.code, day = h >= 6 && h < 18;
+                if (c >= 95) return 'storm';
+                if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+                if (c >= 51) return 'rain';
+                if (w.temp <= 20) return 'cold';
+                if (c >= 45) return 'fog';
+                if (day && w.temp >= 35) return 'hot';
+                if (c === 3) return 'gloomy';
+                return day ? 'sunny' : 'clearnight';
+            },
+
+            homeGreeting() {
+                const now = Date.now(), d = new Date(now), h = d.getHours();
+                const part = this.dayPart(h), wx = this.weatherMood(h);
+                const away = now - this._greetTick > 2 * 60 * 60 * 1000;
+                this._greetTick = now;
+                const g = this._greet;
+                const wxTurned = g && wx && g.wx && wx !== g.wx;
+                if (g && !away && now < g.until && now >= g.at && (g.welcome || (part === g.part && !wxTurned))) {
+                    if (!g.wx) g.wx = wx;
+                    return g.text;
+                }
+                const welcome = !g || away;
+                let turn = welcome ? 0 : g.turn;
+                let pool;
+                if (welcome) pool = this.GREETINGS.welcome;
+                else {
+                    let kind = ['wx', 'part', 'wx', 'day'][turn % 4];
+                    turn++;
+                    if (!g.welcome && part !== g.part) kind = 'part';
+                    else if (!g.welcome && wxTurned) kind = 'wx';
+                    if (kind === 'wx' && !wx) kind = 'part';
+                    pool = kind === 'wx' ? this.GREETINGS[wx] : kind === 'day' ? this.GREETINGS.days[d.getDay()] : this.GREETINGS[part];
+                }
+                let seen = {};
+                try { seen = JSON.parse(localStorage.getItem('homeGreetSeen')) || {}; } catch (e) {}
+                const oldest = Math.min(...pool.map(t => seen[t] || 0));
+                const next = pool.filter(t => (seen[t] || 0) === oldest);
+                const text = next[Math.floor(Math.random() * next.length)];
+                seen[text] = now;
+                try { localStorage.setItem('homeGreetSeen', JSON.stringify(seen)); } catch (e) {}
+                this._greet = { text, at: now, until: now + (welcome ? 10 : 60) * 60000, part, wx, welcome, turn };
+                return text;
+            },
+
+            // Greeting and quote; also run each minute so they change on time
+            paintHero() {
+                const text = this.homeGreeting();
+                const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                document.querySelectorAll('#home-greeting, .pl-greeting').forEach(el => {
+                    if (el.textContent === text) return;
+                    el.textContent = text;
+                    if (!still && el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' });
+                });
+                const q = this.homeQuote();
+                const sumEl = document.getElementById('home-summary');
+                sumEl.textContent = q ? '“' + q.t + '”' + (q.a ? ' — ' + q.a : '') : 'No quotes yet. Add your own with the book button.';
+                sumEl.classList.toggle('empty', !q);
             },
 
             _quoteEditId: null,
@@ -9011,7 +9548,7 @@
                 const note = document.getElementById('quote-mode-note');
                 if (note) note.textContent = list.some(q => q.id === pin)
                     ? 'The pinned quote always shows on Home.'
-                    : 'Home shows a random quote each time you open it.';
+                    : 'A new quote every 3 hours. Every quote gets a turn before any repeats.';
                 const restore = document.getElementById('quote-restore-btn');
                 if (restore) {
                     const have = new Set(list.map(q => q.id));
@@ -9098,7 +9635,7 @@
                 if (!q) return;
                 if (this.data.settings.pinnedQuote === q.id) {
                     delete this.data.settings.pinnedQuote;
-                    this.showToast('Unpinned: Home shows a random quote again');
+                    this.showToast('Unpinned: quotes change every 3 hours again');
                 } else {
                     this.data.settings.pinnedQuote = q.id;
                     this.showToast('Pinned to Home');
@@ -9160,18 +9697,13 @@
                 const b = this.homeBriefing;
 
                 // Hero: greeting, daily quote, weather, briefing freshness
-                const hour = now.getHours();
-                const fallbackGreet = hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
-                greetEl.textContent = (b && b.greeting) ? b.greeting : fallbackGreet;
-                const q = this.homeQuote();
-                const sumEl = document.getElementById('home-summary');
-                sumEl.textContent = q ? '“' + q.t + '”' + (q.a ? ' — ' + q.a : '') : 'No quotes yet. Add your own with the book button.';
-                sumEl.classList.toggle('empty', !q);
+                this.paintHero();
                 const weatherEl = document.getElementById('home-weather');
                 weatherEl.title = `${(this.data.settings && this.data.settings.weather && this.data.settings.weather.name) || 'Bangkok'} weather`;
                 if (b && b.weather) {
                     const w = b.weather;
                     let wText = `${this.weatherCodeEmoji(w.code)} ${w.temp}°C · ${this.weatherCodeText(w.code)} · high ${w.max}°C`;
+                    if (Number.isFinite(w.min)) wText += ` · low ${w.min}°C`;
                     if (w.rain >= 40) wText += ` · ${w.rain}% rain`;
                     weatherEl.textContent = wText;
                 } else {
@@ -9228,6 +9760,17 @@
                         </div>`).join('');
                 }
 
+                // Finance news
+                const mk = (b && Array.isArray(b.markets)) ? b.markets : [];
+                const PILL = { Gold: 2, Stocks: 1, Economy: 0, Forex: 3 };
+                document.getElementById('home-markets-list').innerHTML = !mk.length
+                    ? '<div class="home-empty">No finance headlines yet &mdash; hit Refresh to retry.</div>'
+                    : mk.map(n => `
+                        <div class="home-news-item">
+                            <div class="home-news-title"><span>${this.esc(n.title)}</span>${n.url ? `<button class="home-news-link" onclick="app.openLink('${this.esc(n.url)}')" title="Open article">read &#8599;</button>` : ''}</div>
+                            <div class="home-news-source"><span class="news-pill npill-${PILL[n.topic] || 0}">${this.esc(n.topic)}</span> ${this.esc(n.source)} · ${this.homeTimeAgo(n.date)}</div>
+                        </div>`).join('');
+
                 this.renderHomeSnapshot();
             },
 
@@ -9256,15 +9799,14 @@
                 try { return window.matchMedia('(max-width: 1200px)').matches; } catch (e) { return false; }
             },
 
-            // Settings → Edit layout: close the panel and start editing on a
-            // customizable tab; the floating pill is the way out.
-            startLayoutEditFromSettings() {
-                if (this.isCompactLayout()) { this.showToast('Card layouts are edited in a wide window — small screens arrange themselves'); return; }
-                this.closeThemeModal();
-                if (!this.layoutEditing) this.toggleLayoutEdit();
-                const active = document.querySelector('.tab-content.active');
-                const tab = active ? active.getAttribute('data-tab') : '';
-                if (!['home', 'dashboard', 'trading', 'more'].includes(tab)) this.switchTab('home');
+            // The top bar's corner icon: start editing on a customizable tab, or
+            // finish. The bar in the middle of the top bar has Reset and Done.
+            toggleLayoutFromBar() {
+                if (!this.layoutEditing) {
+                    const active = document.querySelector('.tab-content.active');
+                    if (!['home', 'dashboard', 'trading', 'more'].includes(active ? active.getAttribute('data-tab') : '')) this.switchTab('home');
+                }
+                this.toggleLayoutEdit();
             },
 
             resetLayouts() {
@@ -9412,8 +9954,7 @@
             // Starting size for a card that appears after a layout was saved,
             // when the generic 12×6 slot would cut its content off.
             FREE_NEW_CARD_SIZE: {
-                trading: { w: 8, h: 8 },
-                budget: { w: 6, h: 7 },
+                budget: { w: 6, h: 13 },
             },
 
             applyFreeBoard(name) {
@@ -9427,6 +9968,23 @@
                     return;
                 }
                 grid.classList.add('free-grid');
+                // Home's Trading card moved into Finance (2026-12-26): Finance
+                // takes Budget's old space beside it, Budget takes Trading's
+                if (name === 'home' && hg.trading) {
+                    const f = hg.finance, b = hg.budget;
+                    if (f && b) {
+                        if (b.y === f.y && b.h === f.h && b.x === f.x + f.w) f.w += b.w;
+                        hg.budget = hg.trading;
+                    }
+                    delete hg.trading;
+                }
+                // Finance News (2026-12-26) shares World Briefing's space when
+                // that card is tall enough for both
+                if (name === 'home' && !hg.markets && hg.news && hg.news.h >= 12) {
+                    const n = hg.news, h = Math.floor(n.h / 2);
+                    n.h -= h;
+                    hg.markets = { x: n.x, y: n.y + n.h, w: n.w, h };
+                }
                 // Cards added after a layout was saved (e.g. Subscriptions)
                 // get slotted in full rows at the bottom of the board.
                 let maxY = 0;
@@ -10000,138 +10558,11 @@
             },
 
             renderHomeSnapshot() {
-                const balEl = document.getElementById('home-snap-balance');
-                if (!balEl) return;
-                // All-time net in the active view currency
-                let net = 0;
-                (this.data.income || []).forEach(e => { net += this.formatAmountForDisplay(e.amount, e.currency); });
-                (this.data.expenses || []).forEach(e => { net -= this.formatAmountForDisplay(e.amount, e.currency); });
-                balEl.textContent = this.formatCurrencyLabel(net);
-
-                // This month's flow
-                const range = this.getDateRangeForTimeframe('this-month');
-                let spend = 0, income = 0;
-                (this.data.expenses || []).forEach(e => {
-                    const d = new Date(e.date);
-                    if (d >= range.start && d <= range.end) spend += this.formatAmountForDisplay(e.amount, e.currency);
-                });
-                (this.data.income || []).forEach(e => {
-                    const d = new Date(e.date);
-                    if (d >= range.start && d <= range.end) income += this.formatAmountForDisplay(e.amount, e.currency);
-                });
-                document.getElementById('home-snap-income').textContent = this.formatCurrencyLabel(income);
-                document.getElementById('home-snap-spend').textContent = this.formatCurrencyLabel(spend);
-
-                this.renderHomeExpenseChart();
+                if (!document.getElementById('home-fin-body')) return;
+                this.renderHomeFinance();
                 this.renderHomeSubscriptions();
                 this.renderHomeMood();
-                this.renderHomeTrading();
                 this.renderHomeBudget();
-            },
-
-            // This-month expense donut for the Home Finance card — same shape
-            // as the dashboard breakdown but always scoped to this month.
-            _homeExpenseChart: null,
-
-            renderHomeExpenseChart() {
-                const canvas = document.getElementById('home-expense-chart');
-                const wrap = document.getElementById('home-fin-chart-wrap');
-                const emptyEl = document.getElementById('home-fin-chart-empty');
-                if (!canvas || !wrap || typeof Chart === 'undefined') return;
-
-                const range = this.getDateRangeForTimeframe('this-month');
-                const totals = {};
-                (this.data.expenses || []).forEach(entry => {
-                    const d = new Date(entry.date);
-                    if (d >= range.start && d <= range.end) {
-                        const amount = this.formatAmountForDisplay(entry.amount, entry.currency);
-                        totals[entry.category] = (totals[entry.category] || 0) + amount;
-                    }
-                });
-                const sorted = Object.keys(totals)
-                    .map(name => ({ name, value: totals[name] }))
-                    .filter(c => c.value > 0)
-                    .sort((a, b) => b.value - a.value);
-
-                if (this._homeExpenseChart) { this._homeExpenseChart.destroy(); this._homeExpenseChart = null; }
-                if (!sorted.length) {
-                    wrap.style.display = 'none';
-                    if (emptyEl) emptyEl.style.display = 'block';
-                    return;
-                }
-                wrap.style.display = 'block';
-                if (emptyEl) emptyEl.style.display = 'none';
-
-                // Top 5 + "Other", same rollup as the dashboard donut
-                const TOP_N = 5;
-                const labels = [], data = [];
-                sorted.slice(0, TOP_N).forEach(c => { labels.push(c.name); data.push(c.value); });
-                const otherVal = sorted.slice(TOP_N).reduce((s, c) => s + c.value, 0);
-                if (otherVal > 0) {
-                    const oi = labels.indexOf('Other');
-                    if (oi >= 0) { data[oi] += otherVal; } else { labels.push('Other'); data.push(otherVal); }
-                }
-                const totalSpend = data.reduce((s, v) => s + v, 0);
-                let totalLabel; try { totalLabel = this.formatCurrencyLabel(totalSpend); } catch (e) { totalLabel = String(totalSpend); }
-                // Fixed identity color per category, app-wide
-                const colors = labels.map(l => this.categoryColor(l));
-
-                const centerTextPlugin = {
-                    id: 'homeDonutCenterText',
-                    afterDraw(chart) {
-                        const area = chart.chartArea;
-                        if (!area) return;
-                        const c = chart.ctx;
-                        const cx = (area.left + area.right) / 2;
-                        const cy = (area.top + area.bottom) / 2;
-                        c.save();
-                        c.textAlign = 'center';
-                        c.textBaseline = 'middle';
-                        c.fillStyle = app.cssVar('--text-muted');
-                        c.font = '600 9px -apple-system, "Segoe UI", Roboto, sans-serif';
-                        c.fillText('THIS MONTH', cx, cy - 11);
-                        c.fillStyle = app.cssVar('--accent');
-                        c.font = '700 15px -apple-system, "Segoe UI", Roboto, sans-serif';
-                        c.fillText(totalLabel, cx, cy + 6);
-                        c.restore();
-                    }
-                };
-
-                this._homeExpenseChart = new Chart(canvas.getContext('2d'), {
-                    type: 'doughnut',
-                    data: {
-                        labels,
-                        datasets: [{
-                            data,
-                            backgroundColor: colors,
-                            borderColor: app.cssVar('--surface'),
-                            borderWidth: 2
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '68%',
-                        animation: false,
-                        plugins: {
-                            legend: {
-                                position: 'bottom',
-                                labels: { color: app.cssVar('--text-muted'), usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, padding: 10, font: { size: 11 } }
-                            },
-                            tooltip: {
-                                callbacks: {
-                                    label: function(item) {
-                                        const v = item.parsed;
-                                        const pct = totalSpend ? Math.round((v / totalSpend) * 100) : 0;
-                                        let lbl; try { lbl = app.formatCurrencyLabel(v); } catch (e) { lbl = String(v); }
-                                        return ' ' + item.label + ': ' + lbl + ' (' + pct + '%)';
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    plugins: [centerTextPlugin]
-                });
             },
 
             homeToggleCalendarItem(key, id) {
@@ -10824,7 +11255,7 @@
             tjAfterChange() {
                 this.renderTrading();
                 try { this.renderCalendar(); } catch (e) {}
-                try { this.renderHomeTrading(); } catch (e) {}
+                try { this.renderHomeFinance(); } catch (e) {}
                 try { this.updateDashboard(); } catch (e) {}
             },
 
@@ -11870,46 +12301,67 @@
             },
 
             // Home card: today / this month / all time + the broker balance
-            renderHomeTrading() {
-                const el = document.getElementById('home-trading-body');
+            // Home's Finance card: the main account first, then this month, the
+            // other everyday account and trading. Net worth is the Dashboard's
+            // figure (every account, broker credit left out), so accounts that
+            // aren't listed here still count in it.
+            HOME_MAIN_ACCOUNT: 'Kasikorn',
+            HOME_OTHER_ACCOUNTS: ['Westpac'],
+
+            renderHomeFinance() {
+                const el = document.getElementById('home-fin-body');
                 if (!el) return;
-                const keys = this.pnlDayKeys();
-                const trades = this.tjTrades();
-                const logBtn = '<button class="home-card-link" onclick="app.homeLogTrade()">Log trade &rarr;</button>';
-                if (!keys.length && !trades.length) {
-                    el.innerHTML = `<div class="home-empty">No trades logged yet.</div><div style="margin-top:8px;">${logBtn}</div>`;
-                    return;
-                }
-                const now = new Date();
-                const todayKey = this.calDateKey(now);
-                const today = this.dayPnl(todayKey);
-                const openN = trades.filter(t => !this.tjIsClosed(t)).length;
-                const s = this.tradeMonthStats(now.getFullYear(), now.getMonth());
-                const allNet = keys.reduce((sum, k) => sum + this.dayPnl(k), 0);
-                const tone = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
-                const acc = this.tradingAccount();
-                let html = `
-                    <div class="home-fin-row">
-                        <span class="home-fin-label">Today${openN ? `<span class="home-fin-hint">${openN} open</span>` : ''}</span>
-                        ${today != null ? `<span class="home-fin-value ${tone(today)}">${this.fmtPnl(today)}</span>` : logBtn}
-                    </div>
-                    <div class="home-fin-row">
-                        <span class="home-fin-label">This month<span class="home-fin-hint">${s.wins} up · ${s.losses} down</span></span>
-                        <span class="home-fin-value ${tone(s.net)}">${this.fmtPnl(s.net)}</span>
-                    </div>
-                    <div class="home-fin-row">
-                        <span class="home-fin-label">All time<span class="home-fin-hint">${keys.length} ${keys.length === 1 ? 'day' : 'days'}</span></span>
-                        <span class="home-fin-value ${tone(allNet)}">${this.fmtPnl(allNet)}</span>
-                    </div>`;
-                if (this.ACCOUNTS.includes(acc)) {
-                    const bal = this.getAccountBalances()[acc] || 0;
-                    html += `
-                    <div class="home-fin-row">
-                        <span class="home-fin-label">${this.esc(acc)} balance</span>
-                        <span class="home-fin-value">${this.formatCurrencyLabel(bal, this.accountCurrency(acc))}</span>
-                    </div>`;
-                }
+                const tAcc = this.tradingAccount(), bal = this.getAccountBalances(), events = this.dbBalanceEvents();
+                const main = this.ACCOUNTS.includes(this.HOME_MAIN_ACCOUNT) ? this.HOME_MAIN_ACCOUNT : this.ACCOUNTS.find(a => a !== tAcc);
+                const worth = events.reduce((n, e) => n + e.v, 0);
+                const now = new Date(), whole = (v) => this.fmtMoney(Math.round(v)).replace(/\.00$/, ''), money = (v, c) => this.fmtMoney(v, c);
+
+                const month = this.calDateKey(now).slice(0, 7);
+                const sum = (list) => (list || []).reduce((n, e) => String(e.date).slice(0, 7) === month ? n + this.formatAmountForDisplay(e.amount, e.currency) : n, 0);
+                const inc = sum(this.data.income), exp = sum(this.data.expenses), net = Math.round(inc - exp);
+                const tile = (name, v, tone) => `<div class="home-fin-tile"><span class="bud-muted">${name}</span><b class="${tone}">${whole(v)}</b></div>`;
+                const row = (label, value, hint) => `<div class="home-fin-row"><span class="home-fin-label">${label}${hint ? `<span class="home-fin-hint">${hint}</span>` : ''}</span>${value}</div>`;
+                const val = (v, tone) => `<span class="home-fin-value ${tone || ''}">${v}</span>`;
+
+                let html = '';
+                if (main) html += `<div class="home-fin-top"><div>
+                        <div class="bud-muted">${this.esc(main)}</div>
+                        <div class="home-fin-big">${money(bal[main] || 0, this.accountCurrency(main))}</div>
+                        <div class="bud-muted">Net worth ${money(worth)}</div>
+                    </div>${this.homeSpark(main, events.filter(e => e.acc === main), now)}</div>`;
+                html += `<div class="home-fin-tiles">${tile('Income', inc, 'pos')}${tile('Expenses', exp, 'neg')}${tile('Net cash flow', net, net > 0 ? 'pos' : net < 0 ? 'neg' : '')}</div>
+                    <div class="bud-muted" style="margin-bottom:8px;">${now.toLocaleDateString('en-GB', { month: 'long' })} so far</div>`;
+                html += this.HOME_OTHER_ACCOUNTS.filter(a => a !== main && this.ACCOUNTS.includes(a)).map(a => {
+                    const cur = this.accountCurrency(a), view = this.data.activeCurrency || 'AUD';
+                    return row(this.esc(a), val(money(bal[a] || 0, cur)), cur === view ? '' : 'about ' + money(this.convertAmount(bal[a] || 0, cur, view)));
+                }).join('');
+
+                const keys = this.pnlDayKeys(), trades = this.tjTrades();
+                html += `<div class="home-fin-sec"><span class="home-card-title">Trading</span><button class="home-card-link" onclick="app.homeLogTrade()">Log trade &rarr;</button></div>`;
+                if (this.ACCOUNTS.includes(tAcc)) html += row(this.esc(tAcc) + ' balance', val(money(bal[tAcc] || 0, this.accountCurrency(tAcc))));
+                if (keys.length || trades.length) {
+                    const today = this.dayPnl(this.calDateKey(now)), openN = trades.filter(t => !this.tjIsClosed(t)).length;
+                    const s = this.tradeMonthStats(now.getFullYear(), now.getMonth()), tone = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+                    html += row('Today', today != null ? val(this.fmtPnl(today), tone(today)) : '<span class="bud-muted">No closed trades</span>', openN ? openN + ' open' : '') +
+                        row('This month', val(this.fmtPnl(s.net), tone(s.net)), `${s.wins} up · ${s.losses} down`);
+                } else html += '<div class="home-empty">No trades logged yet.</div>';
                 el.innerHTML = html;
+            },
+
+            // The account's balance at the end of each of the last 30 days.
+            // Drawn as SVG so var(--accent) follows the ambient light by itself.
+            homeSpark(acc, events, now) {
+                const days = [];
+                for (let i = 29; i >= 0; i--) days.push(this.calDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)));
+                const pts = days.map(d => events.reduce((n, e) => e.date <= d ? n + e.own : n, 0));
+                const lo = Math.min(...pts), hi = Math.max(...pts);
+                if (hi - lo < 0.01) return '';
+                const line = pts.map((v, i) => `${(i / 29 * 100).toFixed(2)},${(38 - (v - lo) / (hi - lo) * 34).toFixed(2)}`).join(' ');
+                const whole = (v) => this.fmtMoney(Math.round(v), this.accountCurrency(acc)).replace(/\.00$/, ''), text = `Last 30 days, low ${whole(lo)}, high ${whole(hi)}`;
+                return `<div class="home-fin-spark"><svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="${this.esc(acc)} balance. ${text}">
+                        <polygon points="0,40 ${line} 100,40" fill="var(--accent)" opacity="0.12"/>
+                        <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+                    <div class="bud-muted">${text}</div></div>`;
             },
 
             homeLogTrade() {
@@ -12954,9 +13406,6 @@
                             this.data.settings.themeMode =
                                 (this.data.design === 'midnight-velvet' || this.data.theme === 'midnight') ? 'dark' : 'light';
                         }
-                        // 2026-11: colour families retired for Light/Dark + accent;
-                        // the mode carries over, everyone starts on the Blue accent
-                        if (!this.data.settings.accent) this.data.settings.accent = 'blue';
                         delete this.data.design;
                         delete this.data.theme;
                         delete this.data.startingBalances;
@@ -13104,7 +13553,7 @@
                         const ids = activeIdsFor(d);
                         let done=0; ids.forEach(id => { if (this.data.checklistCompletions[`${dateKey(d)}-${id}`]) done++; });
                         const ratio = ids.length ? done/ids.length : 0;
-                        let dot = 'var(--accent-soft-border)'; if (ratio>=1 && ids.length) dot=app.cssVar('--accent'); else if (ratio>0) dot='#D9B85A';
+                        let dot = 'var(--accent-soft-border)'; if (ratio>=1 && ids.length) dot='var(--accent)'; else if (ratio>0) dot='#D9B85A';
                         const chip = document.createElement('div');
                         chip.style.cssText = `flex:1; text-align:center; border-radius:10px; padding:7px 0; cursor:${isFuture?'default':'pointer'};` +
                             (isSel ? 'background:var(--accent);color:var(--on-accent);box-shadow:0 2px 8px rgba(var(--accent-dark-rgb),calc(0.35 * var(--glow-k)));'
@@ -13510,7 +13959,7 @@
                 const overallPct = (selMonthStart <= today0 && monthPoss>0) ? Math.round(monthComp/monthPoss*100) : null;
                 if (summaryEl) {
                     const stat = (label,val,color) => `<div style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">${label}</div><div style="font-size:20px;font-weight:700;margin-top:2px;${color?`color:${color};`:''}">${val}</div></div>`;
-                    summaryEl.innerHTML = stat('Total goals', this.data.checklistGoals.length, '') + stat('Active this month', activeSet.length, app.cssVar('--accent')) + stat('Month completion', overallPct!==null?`${overallPct}%`:'—', '');
+                    summaryEl.innerHTML = stat('Total goals', this.data.checklistGoals.length, '') + stat('Active this month', activeSet.length, 'var(--accent)') + stat('Month completion', overallPct!==null?`${overallPct}%`:'—', '');
                 }
 
                 // Traffic-light completion colours: red ≤40%, yellow ≤70%, green above (theme-independent).
@@ -13642,16 +14091,66 @@
         background:linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 115%);
         filter:brightness(1.12);
     }
-    #view-toggle .pill-option.active {
-        background:linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 130%);
-        color:var(--on-accent); box-shadow:0 0 12px rgba(var(--accent-rgb),calc(0.4 * var(--glow-k)));
-    }
     .gp-card, .idea-card { border-radius:16px; }
+
+        /* ── Ambient light (see app.applyLight) ── */
+        .amb { position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none; display:none; }
+        .light-edges .amb { display:block; opacity:var(--light-k); }
+        .amb i { position:absolute; left:0; width:200%; height:2px; background:var(--light-strip); animation:lm-light 60s linear infinite; will-change:transform; }
+        .amb.bottom i { bottom:0; } .amb.top i { top:0; }
+        @keyframes lm-light { to { transform:translateX(-50%); } }
+        .topbar { position:relative; }
+        .topbar-actions { position:relative; z-index:1; }
+        .light-edges #mobile-nav::before { content:''; position:absolute; left:0; right:0; top:-1px; height:2px; background:var(--light-line); }
+        /* When the app opens the light runs out from the middle, like unlocking the car */
+        @media (prefers-reduced-motion: no-preference) {
+            .amb { animation:lm-light-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+            @keyframes lm-light-in { from { clip-path:inset(0 50%); } to { clip-path:inset(0 0); } }
+        }
+        /* Cards: the border itself is the light. --card-bg fills the inside.
+           --light-now is set on each visible card and doesn't inherit, so a
+           step doesn't restyle everything inside; --light-line on <html> is
+           the slower fallback for cards drawn in between. */
+        @property --light-now { syntax:'*'; inherits:false; }
+        @property --glow-1 { syntax:'*'; inherits:false; }   /* set on <body> by paintLight */
+        @property --glow-2 { syntax:'*'; inherits:false; }
+        @property --glow-3 { syntax:'*'; inherits:false; }
+        .light-cards :is(.home-card, .home-hero, .stat-card, .chart-container, .more-section, .fin-sum-card, .fin-group, .bud-card, .mood-panel, .page-header, .fin-toolbar, .monthly-total, .exchange-section, .wk-card, .gp-card, .idea-card) {
+            border-color:transparent;
+            background:linear-gradient(var(--card-bg, var(--surface)), var(--card-bg, var(--surface))) padding-box, var(--light-now, var(--light-line, var(--border))) border-box;
+        }
+        /* The savings warning keeps its own outline so it still stands out */
+        .light-cards .bud-warn { background:var(--surface); border-color:var(--viv-orange); }
+        .light-cards .bud-card.main { --card-bg:var(--accent-soft); }
+        .light-cards .stat-card:hover { --card-bg:var(--surface-2); }
+
+        .light-btn { position:relative; width:34px; height:34px; border-radius:11px; border:1px solid var(--border-2); background:var(--surface-2); color:var(--accent); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .light-btn:hover, .light-btn[aria-expanded="true"] { background:var(--accent-soft); border-color:var(--accent-border); }
+        .light-btn svg { width:17px; height:17px; }
+        #view-toggle.aud .ico-thb, #view-toggle:not(.aud) .ico-aud { display:none; }
+        [data-theme="dark"] .ico-sun, html:not([data-theme="dark"]) .ico-moon { display:none; }
+        body.layout-editing #layout-btn { background:var(--accent); color:var(--on-accent); border-color:transparent; }
+        #light-panel { position:fixed; top:84px; right:24px; z-index:950; width:320px; max-width:calc(100vw - 20px); max-height:calc(100vh - 100px); overflow-y:auto; padding:18px; border-radius:18px; background:var(--surface); border:1px solid var(--border-2); color:var(--text); display:none; box-shadow:0 14px 40px rgba(var(--shadow-rgb),calc(0.18 * var(--shadow-k))); }
+        #light-panel.open { display:block; }
+        .light-head { display:flex; justify-content:space-between; align-items:center; font-size:15px; font-weight:700; margin-bottom:12px; }
+        .light-seg { display:flex; gap:6px; margin-bottom:14px; }
+        .light-seg button, .light-blend { flex:1; padding:8px 6px; border-radius:10px; border:1px solid var(--border-2); background:var(--surface-2); color:var(--text); font-size:12.5px; font-weight:600; cursor:pointer; }
+        .light-seg button.active { background:var(--accent); color:var(--on-accent); border-color:transparent; }
+        #light-blends { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:14px; }
+        .light-blend { display:flex; align-items:center; gap:9px; text-align:left; }
+        .light-blend span { width:30px; height:18px; border-radius:6px; flex-shrink:0; }
+        .light-blend.active { border-color:var(--text); }
+        .light-row { display:grid; grid-template-columns:74px minmax(0,1fr) 52px; align-items:center; gap:10px; font-size:12.5px; color:var(--text-2); margin-bottom:12px; }
+        .light-row input { width:100%; accent-color:var(--accent); }
+        .light-row output { text-align:right; font-size:12px; }
+        #light-hue-v { width:26px; height:18px; border-radius:6px; justify-self:end; }
+        .light-cap { font-size:12px; color:var(--text-muted); margin-bottom:7px; }
+        .light-wide { width:100%; }
     .idea-card.expanded, .gp-card.gp-active { box-shadow:0 0 18px rgba(var(--accent-rgb),calc(0.16 * var(--glow-k))); }
     .table-scroll-container { border-radius:16px; }
     /* Anything sitting ON a solid accent fill uses --on-accent (Ink dark's
        accent is white, so white-on-accent can't be hardcoded anywhere). */
-    .topbar-mark, #view-toggle .pill-option.active, .fin-pill.active, .fin-add-btn,
+    .topbar-mark, .fin-pill.active, .fin-add-btn,
     #layout-edit-pill .pill-done, .capture-idea-btn, .add-entry-btn, .edit-btn,
     .sync-rate-btn, .exchange-input-group button, .empty-state-btn, .tc-check,
     .home-check.done, .cl-todaybtn.cl-active,
@@ -13670,11 +14169,6 @@
         box-shadow:0 14px 34px rgba(var(--shadow-rgb),calc(0.10 * var(--shadow-k))), inset 0 1px 0 var(--sheen-2);
     }
 </style>
-<div id="layout-edit-pill">
-    <span>Editing layout &mdash; drag a card to move it, drag its corner to resize</span>
-    <button class="pill-reset" onclick="app.resetLayouts()">Reset</button>
-    <button class="pill-done" onclick="app.toggleLayoutEdit()">Done &#10003;</button>
-</div>
 <div id="update-card">
     <div class="uc-head">
         <span class="icon-chip chip-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
@@ -13708,6 +14202,17 @@
      own tabs, so hidden tabs (Settings → Navigation) stay hidden here too.
      Never visible above 780px. -->
 <nav id="mobile-nav" aria-label="Main"></nav>
+<div id="light-panel" role="group" aria-label="Ambient light">
+    <div class="light-head"><span>Ambient light</span><button class="modal-close" onclick="app.toggleLightPanel(false)" aria-label="Close">×</button></div>
+    <div class="light-seg"><button id="light-multi" onclick="app.setLight({ mode: 'multi' })">Multicolour</button><button id="light-single" onclick="app.setLight({ mode: 'single' })">Single colour</button></div>
+    <div id="light-blends"></div>
+    <div class="light-row" id="light-hue-row"><label for="light-hue">Colour</label><input type="range" id="light-hue" min="0" max="63" step="1" oninput="app.setLight({ hue: +this.value }, true)" onchange="app.setLight({ hue: +this.value })"><span id="light-hue-v"></span></div>
+    <div class="light-row"><label for="light-bright">Brightness</label><input type="range" id="light-bright" min="0" max="100" step="5" oninput="app.setLight({ brightness: +this.value }, true)" onchange="app.setLight({ brightness: +this.value })"><output id="light-bright-v" for="light-bright"></output></div>
+    <div class="light-row"><label for="light-speed">Speed</label><input type="range" id="light-speed" min="1" max="10" step="1" oninput="app.setLight({ speed: +this.value }, true)" onchange="app.setLight({ speed: +this.value })"><output id="light-speed-v" for="light-speed"></output></div>
+    <div class="light-cap">Where the light shows</div>
+    <div class="light-seg"><button id="light-edges" onclick="app.setLight({ edges: !app._light.edges })">Edges</button><button id="light-cards" onclick="app.setLight({ cards: !app._light.cards })">Cards</button><button id="light-backdrop" onclick="app.setLight({ backdrop: !app._light.backdrop })">Backdrop</button></div>
+    <div class="light-seg" style="margin:0;"><button id="light-move" onclick="app.setLight({ moving: !app._light.moving })"></button></div>
+</div>
 <div id="mobile-more-sheet" onclick="app.closeMobileMore(event)">
     <div class="mm-panel" onclick="event.stopPropagation()">
         <div class="mm-grip"></div>
@@ -13770,7 +14275,7 @@
         }
         /* Charts and the news feed read better on a full row */
         .dash-grid > .chart-container,
-        .home-grid > .home-area-news {
+        .home-grid > .home-area-news, .home-grid > .home-area-markets {
             grid-column:1 / -1 !important;
         }
         /* ...but the Dashboard's Accounts and Trading lists pair up two
@@ -13792,11 +14297,12 @@
         .home-clock-sec, [data-home-layout="tower"] .home-clock-sec,
         .home-grid.free-grid .home-clock-card .home-clock-sec { font-size:28px !important; }
         .home-grid.free-grid .home-clock-card .home-clock-sub { font-size:12px; }
+        .home-grid.free-grid .home-clock-card.analog .home-dial { width:200px; height:200px; }
         .home-clock-card { text-align:center; }
 
         /* Layout editing is a wide-window feature; hide its affordances if
            the window narrows mid-edit (widen it again to keep editing) */
-        #layout-edit-pill { display:none !important; }
+        #layout-edit-pill, #layout-btn { display:none !important; }
         body.layout-editing .free-grid > [data-lm-key] { cursor:default; }
         body.layout-editing .free-grid > [data-lm-key]::after { display:none; }
 
@@ -13838,7 +14344,6 @@
         .topbar-brand { font-size:13px; letter-spacing:0.5px; }
         .topbar-mark { width:32px; height:32px; border-radius:10px; font-size:11px; }
         .topbar-actions { gap:8px; }
-        #view-toggle .pill-option { padding:5px 10px; font-size:12px; }
         .rail { display:none; }
         .content-area > .tab-content { padding:12px 10px 104px; }
         .page-header { padding:14px 16px 12px; margin-bottom:12px; border-radius:12px; flex-wrap:wrap; gap:10px; }
@@ -13886,7 +14391,8 @@
            1600px board and are ignored entirely at this width — the phone has
            one fixed, deliberate arrangement instead, and (enforced in JS) can
            never edit or save the desktop's. */
-        #layout-edit-pill { display:none !important; }
+        #layout-edit-pill, #layout-btn { display:none !important; }
+        #clock-btn { display:none; }   /* the phone's Home has no clock card */
 
         /* Home reads top-to-bottom in phone priority order: time & greeting,
            today's plan, mood check-in, money, subscriptions, news. Grid `order`
@@ -13897,7 +14403,7 @@
         .home-grid > .home-area-finance { order:4 !important; }
         .home-grid > .home-area-budget  { order:4 !important; }
         .home-grid > .home-area-subs    { order:5 !important; }
-        .home-grid > .home-area-news    { order:6 !important; }
+        .home-grid > .home-area-news, .home-grid > .home-area-markets { order:6 !important; }
         .home-card { padding:14px 16px; }
         .home-card-head { margin-bottom:10px; }
         .home-clock-card { text-align:center; }
@@ -13987,12 +14493,13 @@
         .bud-tiles .main { grid-column:1 / -1; }
         .bud-card { padding:14px 16px; }
         .bud-tiles .bud-value { font-size:20px; } .bud-tiles .main .bud-value { font-size:28px; }
-        .bud-row { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; }
+        .bud-row, .bud-row.plain { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; }
         .bud-row .bud-bar { grid-column:1 / -1; order:3; }
         .bud-month { flex-wrap:wrap; width:100%; }
         .bud-month > span { flex:1; }
         .bud-month .fin-add-btn { margin-left:0; width:100%; }
-        .bud-goal { justify-content:space-between; }
+        .bud-goal { flex-wrap:wrap; }
+        .bud-goal span { width:100%; }
         .bud-goal .bud-input { width:72px; }
 
         /* ── 3d. Type scale: numbers sized for 170–355px cards ──────────
@@ -14035,7 +14542,7 @@
         .fin-toolbar > * { flex:1 1 140px; min-width:0; }
         /* Filter pills are a single nowrap row that would run off the edge;
            let the row itself scroll rather than clip. */
-        .fin-pills, #theme-mode-toggle, .subs-summary {
+        .fin-pills, .subs-summary {
             max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;
         }
 
