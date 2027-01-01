@@ -2722,6 +2722,7 @@
                 .home-news-title { font-size:14px; font-weight:600; color:var(--text); display:flex; align-items:baseline; gap:8px; }
                 .home-news-title .home-news-link { background:none; border:none; cursor:pointer; color:var(--accent-dark); font-size:12px; padding:0; flex-shrink:0; }
                 .home-news-why { font-size:13px; color:var(--text-2); margin-top:4px; line-height:1.5; }
+                .home-news-earlier { font-size:11px; font-weight:700; color:var(--text-muted); padding:12px 2px 6px; border-top:1px solid var(--border); }
                 .home-news-source { font-size:11px; color:var(--text-muted); margin-top:4px; }
 
                 .home-fin-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 2px; border-top:1px solid var(--surface-2); }
@@ -9055,7 +9056,13 @@
                 markets: [
                     { name: 'Gold', url: 'https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=intitle%3Agold%20%28site%3Areuters.com%20OR%20site%3Acnbc.com%20OR%20site%3Abloomberg.com%20OR%20site%3Amarketwatch.com%20OR%20site%3Afxempire.com%20OR%20site%3Akitco.com%20OR%20site%3Afinance.yahoo.com%29%20when%3A3d' },
                     { name: 'Stocks', url: 'https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%28intitle%3Astocks%20OR%20intitle%3A%22Wall%20Street%22%20OR%20intitle%3ANasdaq%20OR%20intitle%3AFed%29%20%28site%3Areuters.com%20OR%20site%3Acnbc.com%20OR%20site%3Abloomberg.com%20OR%20site%3Amarketwatch.com%20OR%20site%3Afxempire.com%20OR%20site%3Akitco.com%20OR%20site%3Afinance.yahoo.com%29%20when%3A3d' },
-                    { name: 'FXStreet', url: 'https://www.fxstreet.com/rss/news' }
+                    { name: 'Gold today', url: 'https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%28gold%20OR%20XAUUSD%20OR%20bullion%29%20%28Fed%20OR%20dollar%20OR%20ounce%20OR%20rally%20OR%20forecast%20OR%20outlook%29%20-%22rate%20today%22%20when%3A1d' },
+                    { name: 'Stocks today', url: 'https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%28%22Wall%20Street%22%20OR%20%22stock%20market%22%20OR%20%22Federal%20Reserve%22%20OR%20%22S%26P%20500%22%29%20when%3A1d' },
+                    { name: 'Business', url: 'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en' },
+                    { name: 'FXStreet', direct: true, url: 'https://www.fxstreet.com/rss/news' },
+                    { name: 'Investing.com', direct: true, url: 'https://www.investing.com/rss/news_11.rss' },
+                    { name: 'Investing.com', direct: true, topic: 'Stocks', url: 'https://www.investing.com/rss/news_25.rss' },
+                    { name: 'Investing.com', direct: true, url: 'https://www.investing.com/rss/news_1.rss' }
                 ]
             },
 
@@ -9220,7 +9227,7 @@
                     if (news.length >= 24) break;
                 }
 
-                const markets = this.pickMarketNews(src.markets.map((f, i) => results[1 + src.feeds.length + i] || []));
+                const markets = this.pickMarketNews(src.markets.map((f, i) => results[1 + src.feeds.length + i] || []), src.markets);
                 const had = this.homeBriefing || {};
 
                 if (news.length || markets.length || weather) {
@@ -9240,38 +9247,52 @@
                 this.renderBreaking();
             },
 
-            // Finance headlines: well-known publishers only, sorted into topics
-            // by their wording, then dealt out gold, stocks, economy, forex so
-            // gold is always near the top. Newest first within each topic.
-            // Markets close at weekends, so a thin day reaches back 3 days.
-            pickMarketNews(lists) {
-                const PUB = /reuters|bloomberg|cnbc|marketwatch|wall street journal|wsj|financial times|barron|kitco|fxstreet|fx ?empire|investing\.com|yahoo/i;
-                const topicOf = t =>
-                    /gold (loan|coin|eagle|recycling|miners? index)|jewel|medal|tola|tael|carat|karat|bangle|overview|quote|price today|market size|cagr|profile|biography|options chain|returns chart|seasonal|\b[23]x\b|corporation|\([a-z]+\.[a-z]+\)/i.test(t) ? null
-                    : /\b(gold|xau|bullion|silver|precious metals?)\b/i.test(t) ? 'Gold'
-                    : /\b(stocks?|shares|wall street|nasdaq|s&p|dow|equit(y|ies)|nvidia|futures)\b/i.test(t) ? 'Stocks'
-                    : /\b(fed|fomc|powell|inflation|cpi|payrolls|jobs report|treasur(y|ies)|yields?|rate (hike|cut)s?|oil|crude|opec|gdp|tariffs?)\b/i.test(t) ? 'Economy'
-                    : /\b(dollar|euro|yen|pound|franc|forex|[a-z]{3}\/[a-z]{3})\b/i.test(t) ? 'Forex' : null;
+            // Finance headlines: well-known publishers only, labelled by topic
+            // from their wording. The last 24 hours come newest first, led by
+            // the latest gold story. Only when that is thin (weekends, holidays)
+            // do stories up to 3 days old follow, marked as earlier.
+            pickMarketNews(lists, feeds) {
+                const PUB = /reuters|bloomberg|cnbc|marketwatch|wall street journal|wsj|financial times|barron|kitco|fxstreet|fx ?empire|forex\.com|investing\.com|investor's business|yahoo|benzinga|seeking alpha|business insider|fortune|associated press|ap news|economic times|livemint|24\/7 wall/i;
+                // Price tables, stock-page listings, adverts and stock-tip lists
+                const JUNK = /gold (loan|coin|eagle|recycling|miners? index|rush|ira)|jewel|medal|\btola|\btael|carat|karat|\b(18|22|24)k\b|per (10 )?gram|city-wise|bangle|overview|\bquote|(price|rate)s? today|latest news$|stock (price (and|&)|forecasts?$|quote)|market size|cagr|profile|biography|options chain|returns chart|seasonal|\b[23]x\b|corporation|\([a-z]+\.[a-z]+\)|year-old|\bbest\b.*\bstocks?\b|stocks? to (buy|own|hold)|\bbuy (now|and hold)|better buy|should you buy|if you('d)? invest|put \$|millionaire|here's (what|why|who)|retire|\b\d+ (\w+ )?stocks\b|reasons|history says|according to|know something|could be worth|best bargains|near buy points|weekend trading explained|my (wife|husband|daughter|son|friend)/i;
+                const topicOf = t => JUNK.test(t) ? null
+                    : /\b(gold|xau|xauusd|bullion|silver|precious metals?)\b/i.test(t) ? 'Gold'
+                    : /\b(stocks?|shares|wall street|nasdaq|s&p|dow|equit(y|ies)|nvidia|futures|bull market|bear market)\b/i.test(t) ? 'Stocks'
+                    : /\b(fed|federal reserve|fomc|powell|warsh|ecb|boj|central banks?|inflation|cpi|payrolls|jobs report|jobless|recession|bond (market|yields?)|treasur(y|ies)|yields?|interest rates?|rate (hike|cut)s?|oil|crude|opec|lng|gdp|tariffs?|trade (truce|war|deal)|export (bill|control|curb)s?)\b/i.test(t) ? 'Economy'
+                    : /\b(dollar|euro|yen|pound|franc|yuan|forex|[a-z]{3}\/[a-z]{3})\b/i.test(t) ? 'Forex' : undefined;
+                const now = Date.now(), DAY = 24 * 60 * 60 * 1000;
                 const seen = new Set(), all = [];
-                lists.forEach(items => items.forEach(it => {
+                lists.forEach((items, f) => items.forEach(it => {
+                    const feed = feeds[f];
                     // Google News writes "Headline - Publisher"
-                    const cut = it.title.lastIndexOf(' - ');
-                    const google = it.source !== 'FXStreet';
-                    const pub = google ? (cut > 0 ? it.title.slice(cut + 3) : '') : it.source;
-                    const title = google && cut > 0 ? it.title.slice(0, cut) : it.title;
-                    const topic = topicOf(title);
+                    const cut = feed.direct ? -1 : it.title.lastIndexOf(' - ');
+                    const pub = feed.direct ? feed.name : (cut > 0 ? it.title.slice(cut + 3) : '');
+                    const title = (cut > 0 ? it.title.slice(0, cut) : it.title).replace(/[‘’]/g, "'");
+                    let topic = topicOf(title);
+                    if (topic === undefined) topic = feed.topic;
                     const k = title.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).slice(0, 6).join(' ');
-                    if (!topic || !it.date || !PUB.test(pub) || seen.has(k)) return;
+                    if (!topic || !it.date || it.date > now + 10 * 60000 || !PUB.test(pub) || seen.has(k)) return;
                     seen.add(k);
-                    all.push({ title, topic, date: it.date, url: it.url, pub: pub.replace(/\.com$/i, '') });
+                    all.push({ title, topic, date: it.date, url: it.url, source: pub.replace(/^bloomberg\.com$/i, 'Bloomberg') });
                 }));
-                const within = h => all.filter(it => it.date >= Date.now() - h * 60 * 60 * 1000);
-                const pick = within(24).length >= 10 ? within(24) : within(72);
-                pick.sort((a, b) => b.date - a.date);
-                const topics = ['Gold', 'Stocks', 'Economy', 'Forex'].map(t => pick.filter(it => it.topic === t));
-                const out = [];
-                while (out.length < 24 && topics.some(t => t.length)) topics.forEach(t => { if (t.length) out.push(t.shift()); });
-                return out.slice(0, 24).map(it => ({ title: it.title, topic: it.topic, url: it.url, source: it.pub, date: it.date }));
+                all.sort((a, b) => b.date - a.date);
+                // The same story reworded: keep the newest telling
+                const words = t => new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(x => x.length > 2));
+                const kept = [];
+                all.splice(0).forEach(it => {
+                    const w = words(it.title);
+                    if (kept.some(k => { const same = [...w].filter(x => k.has(x)).length; return same >= 3 && same / Math.min(w.size, k.size) >= 0.42; })) return;
+                    kept.push(w);
+                    all.push(it);
+                });
+                // No publisher or topic crowds out the rest; gold has no limit
+                const per = {}, room = (k, max) => (per[k] = (per[k] || 0) + 1) <= max;
+                const fresh = all.filter(it => now - it.date < DAY
+                    && (it.topic === 'Gold' || (room(it.source, /yahoo|benzinga|livemint|seeking/i.test(it.source) ? 3 : 7) && room(it.topic, 9)))).slice(0, 24);
+                const g = fresh.findIndex(it => it.topic === 'Gold');
+                if (g > 0) fresh.unshift(fresh.splice(g, 1)[0]);
+                const older = all.filter(it => now - it.date >= DAY && now - it.date < 3 * DAY);
+                return fresh.concat(older.slice(0, Math.max(0, 12 - fresh.length)));
             },
 
             // Minimal RSS/Atom parser — enough for headline feeds.
@@ -9285,7 +9306,9 @@
                         const linkEl = node.querySelector('link');
                         const url = linkEl ? (linkEl.getAttribute('href') || linkEl.textContent || '') : '';
                         const dateEl = node.querySelector('pubDate, published, updated');
-                        const date = dateEl ? new Date(dateEl.textContent).getTime() || 0 : 0;
+                        // Investing.com writes "2026-12-26 14:54:17", which is UTC
+                        const when = dateEl ? dateEl.textContent.trim().replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)$/, '$1T$2Z') : '';
+                        const date = when ? new Date(when).getTime() || 0 : 0;
                         if (title.trim()) out.push({ title: title.trim(), url: url.trim(), date, source: sourceName });
                     });
                 } catch (e) {}
@@ -9765,7 +9788,7 @@
                 const PILL = { Gold: 2, Stocks: 1, Economy: 0, Forex: 3 };
                 document.getElementById('home-markets-list').innerHTML = !mk.length
                     ? '<div class="home-empty">No finance headlines yet &mdash; hit Refresh to retry.</div>'
-                    : mk.map(n => `
+                    : mk.map((n, i) => `${Date.now() - n.date >= 864e5 && (!i || Date.now() - mk[i - 1].date < 864e5) ? '<div class="home-news-earlier">Earlier. Markets are quiet, so these are older.</div>' : ''}
                         <div class="home-news-item">
                             <div class="home-news-title"><span>${this.esc(n.title)}</span>${n.url ? `<button class="home-news-link" onclick="app.openLink('${this.esc(n.url)}')" title="Open article">read &#8599;</button>` : ''}</div>
                             <div class="home-news-source"><span class="news-pill npill-${PILL[n.topic] || 0}">${this.esc(n.topic)}</span> ${this.esc(n.source)} · ${this.homeTimeAgo(n.date)}</div>
