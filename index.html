@@ -1209,6 +1209,62 @@
         }
         .btn-secondary:hover { background:var(--hover); color:var(--text); border-color:var(--muted-border); }
 
+        /* ── Dropdowns, calendar and time picker in the app's own style.
+           The real <select>/<input> stays as the field (so forms, validation and
+           inline handlers keep working); the script at the end of the
+           body draws the pop-up. Touch screens keep the phone's own pickers. ── */
+        select {
+            appearance:none; -webkit-appearance:none; padding-right:30px !important; text-overflow:ellipsis;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8A8A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+            background-repeat:no-repeat !important; background-position:right 10px center !important; background-size:14px 14px !important;
+        }
+        @media not all and (pointer:coarse) {
+            input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { display:none; }
+            input[type="date"], input[type="time"] {
+                padding-right:32px !important;
+                background-repeat:no-repeat !important; background-position:right 11px center !important; background-size:15px 15px !important;
+            }
+            input[type="date"] { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8A8A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") !important; }
+            input[type="time"] { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8A8A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") !important; }
+        }
+        #lm-pop {
+            position:fixed; z-index:6000; box-sizing:border-box; padding:6px; overflow:hidden;
+            background:var(--surface); border:1px solid var(--border-2); border-radius:14px; color:var(--text);
+            box-shadow:0 14px 36px rgba(0,0,0,0.32); font-size:13.5px; user-select:none;
+        }
+        [data-theme="dark"] #lm-pop { background:#1E1E1E; border-color:#333; }
+        [data-theme="dark"] #lm-pop .lp-opt.on:not(.sel), [data-theme="dark"] #lm-pop button:hover:not(.sel) { background:#2C2C2C; }
+        #lm-pop .lp-list { overflow-y:auto; max-height:inherit; }
+        #lm-pop .lp-opt { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:9px; cursor:pointer; white-space:nowrap; font-weight:500; }
+        #lm-pop .lp-opt.on { background:var(--hover); }
+        #lm-pop .lp-opt.sel { background:var(--accent-soft); color:var(--accent-dark); font-weight:700; }
+        #lm-pop .lp-opt.sel.on { box-shadow:inset 0 0 0 1px var(--accent-soft-border); }
+        #lm-pop .lp-opt.none { color:var(--text-muted); }
+        #lm-pop .lp-opt.off { opacity:0.4; cursor:default; }
+        #lm-pop .lp-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+        #lm-pop .lp-hint { margin-left:auto; padding-left:12px; font-size:12px; font-weight:500; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; visibility:hidden; }
+        #lm-pop .lp-opt.on .lp-hint { visibility:visible; }
+        #lm-pop.cal { width:272px; padding:12px; }
+        #lm-pop .lp-head { display:flex; align-items:center; gap:4px; margin-bottom:8px; }
+        #lm-pop button { font-family:inherit; color:inherit; background:transparent; border:none; cursor:pointer; border-radius:9px; }
+        #lm-pop button:hover { background:var(--hover); }
+        #lm-pop .lp-title { flex:1; text-align:left; font-size:14px; font-weight:700; padding:6px 8px; }
+        #lm-pop .lp-nav { width:30px; height:30px; display:flex; align-items:center; justify-content:center; color:var(--text-2); }
+        #lm-pop .lp-nav svg { width:16px; height:16px; }
+        #lm-pop .lp-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center; }
+        #lm-pop .lp-grid.months { grid-template-columns:repeat(3,1fr); gap:6px; }
+        #lm-pop .lp-wd { font-size:11px; font-weight:600; color:var(--text-muted); padding:4px 0; }
+        #lm-pop .lp-day { height:32px; font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
+        #lm-pop .months .lp-day { height:44px; }
+        #lm-pop .lp-day.dim { color:var(--text-muted); opacity:0.55; }
+        #lm-pop .lp-day.today { box-shadow:inset 0 0 0 1.5px var(--accent-border); }
+        #lm-pop .lp-day.sel { background:var(--accent); color:#fff; font-weight:700; }
+        #lm-pop .lp-foot { display:flex; justify-content:space-between; margin-top:8px; padding-top:8px; border-top:1px solid var(--border); }
+        #lm-pop .lp-foot button { padding:6px 10px; font-size:13px; font-weight:600; color:var(--accent-dark); }
+        #lm-pop.time { width:150px; display:flex; gap:6px; }
+        #lm-pop.time .lp-list { flex:1; max-height:220px; }
+        #lm-pop.time .lp-opt { justify-content:center; font-variant-numeric:tabular-nums; }
+
         /* Inputs & selects → dark wells with glow focus ring */
         .form-control, .timeframe-selector select, .month-selector select,
         .exchange-input-group input, .control-el {
@@ -1850,6 +1906,10 @@
                 .fin-cat-shopping { background:rgba(236,72,153,0.14); color:var(--viv-pink); }
                 .fin-cat-entertainment { background:rgba(20,184,166,0.14); color:var(--viv-teal); }
                 .fin-cat-utilities { background:rgba(239,83,80,0.13); color:var(--viv-red); }
+                .fin-cat-travel { background:rgba(14,165,233,0.15); color:#0EA5E9; }
+                .fin-cat-personalcare { background:rgba(217,70,239,0.14); color:#D946EF; }
+                .fin-cat-pets { background:rgba(180,120,60,0.18); color:#B4783C; }
+                .fin-cat-friendsfamily { background:rgba(132,204,22,0.16); color:#74A818; }
                 .fin-cat-other { background:var(--surface-3); color:var(--text-2); }
                 .fin-actions { display:flex; gap:6px; justify-content:flex-end; }
                 .fin-iconbtn { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; background:transparent; border:1px solid var(--border-2); border-radius:8px; color:var(--text-muted); cursor:pointer; transition:all 0.15s; padding:0; }
@@ -2575,29 +2635,19 @@
                 }
                 .set-nav-toggle input { accent-color:var(--accent); cursor:pointer; }
 
-                /* ── Tab-switch rise-in: cards float up as each page opens ── */
-                @keyframes lm-rise { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
-                @media (prefers-reduced-motion: no-preference) {
-                    .tab-content.active > :not(.home-grid):not(.dash-grid):not(.income-groups):not(.more-sections),
-                    .tab-content.active .home-grid > *,
-                    .tab-content.active .dash-grid > *,
-                    .tab-content.active .income-groups > *,
-                    .tab-content.active .more-sections > * {
-                        animation: lm-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-                    }
-                    /* top-level blocks stagger first… */
-                    .tab-content.active > :nth-child(2) { animation-delay:0.05s; }
-                    .tab-content.active > :nth-child(3) { animation-delay:0.10s; }
-                    .tab-content.active > :nth-child(4) { animation-delay:0.15s; }
-                    .tab-content.active > :nth-child(n+5) { animation-delay:0.20s; }
-                    /* …then the cards inside a board follow, one by one */
-                    .tab-content.active .home-grid > :nth-child(1), .tab-content.active .dash-grid > :nth-child(1), .tab-content.active .income-groups > :nth-child(1), .tab-content.active .more-sections > :nth-child(1) { animation-delay:0.06s; }
-                    .tab-content.active .home-grid > :nth-child(2), .tab-content.active .dash-grid > :nth-child(2), .tab-content.active .income-groups > :nth-child(2), .tab-content.active .more-sections > :nth-child(2) { animation-delay:0.10s; }
-                    .tab-content.active .home-grid > :nth-child(3), .tab-content.active .dash-grid > :nth-child(3), .tab-content.active .income-groups > :nth-child(3), .tab-content.active .more-sections > :nth-child(3) { animation-delay:0.14s; }
-                    .tab-content.active .home-grid > :nth-child(4), .tab-content.active .dash-grid > :nth-child(4), .tab-content.active .income-groups > :nth-child(4), .tab-content.active .more-sections > :nth-child(4) { animation-delay:0.18s; }
-                    .tab-content.active .home-grid > :nth-child(5), .tab-content.active .dash-grid > :nth-child(5), .tab-content.active .income-groups > :nth-child(5), .tab-content.active .more-sections > :nth-child(5) { animation-delay:0.22s; }
-                    .tab-content.active .home-grid > :nth-child(n+6), .tab-content.active .dash-grid > :nth-child(n+6), .tab-content.active .income-groups > :nth-child(n+6), .tab-content.active .more-sections > :nth-child(n+6) { animation-delay:0.26s; }
+                /* ── Tab switch: the new page's cards slide in softly from the side its
+                   dock icon is on. switchTab() sets .tab-in for a moment, so nothing
+                   replays when a card merely redraws. Plays even when Windows has its
+                   own animation effects turned off: it is small, and asked for. ── */
+                @keyframes lm-tab-in { from { opacity:0; transform:translateX(var(--tab-dx, 16px)); } to { opacity:1; transform:none; } }
+                .tab-in > :not(.home-grid):not(.dash-grid):not(.income-groups):not(.more-sections),
+                .tab-in > .home-grid > *, .tab-in > .dash-grid > *, .tab-in > .income-groups > *, .tab-in > .more-sections > * {
+                    animation:lm-tab-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
                 }
+                .tab-in > :nth-child(2), .tab-in > * > :nth-child(2) { animation-delay:0.03s !important; }
+                .tab-in > :nth-child(3), .tab-in > * > :nth-child(3) { animation-delay:0.06s !important; }
+                .tab-in > :nth-child(4), .tab-in > * > :nth-child(4) { animation-delay:0.09s !important; }
+                .tab-in > :nth-child(n+5), .tab-in > * > :nth-child(n+5) { animation-delay:0.12s !important; }
                 /* never animate while dragging cards around */
                 body.layout-editing .tab-content.active *, body.layout-editing .tab-content.active > * { animation:none !important; }
 
@@ -2659,6 +2709,7 @@
                 .icon-chip svg { width:15px; height:15px; }
                 .chip-purple { background:rgba(139,92,246,0.16); color:var(--viv-purple); }
                 .chip-teal   { background:rgba(20,184,166,0.16);  color:var(--viv-teal); }
+                .chip-red { background:rgba(239,83,80,0.15); color:var(--viv-red); }
                 .chip-orange { background:rgba(245,158,11,0.18);  color:var(--viv-orange); }
                 .chip-pink   { background:rgba(236,72,153,0.15);  color:var(--viv-pink); }
                 .chip-green  { background:rgba(34,197,94,0.16);   color:var(--viv-green); }
@@ -2874,6 +2925,7 @@
                                     <button class="cl-navbtn" onclick="app.dbStepMonth(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
                                 </div>
                                 <div class="db-pills">
+                                    <button class="db-pill" data-dbp="2m" onclick="app.setDbPeriod('2m')" title="This month next to last month">2M</button>
                                     <button class="db-pill" data-dbp="3m" onclick="app.setDbPeriod('3m')">3M</button>
                                     <button class="db-pill" data-dbp="6m" onclick="app.setDbPeriod('6m')">6M</button>
                                     <button class="db-pill" data-dbp="year" onclick="app.setDbPeriod('year')">Year</button>
@@ -2896,7 +2948,7 @@
                                 <div class="db-sub" id="db-income-sub"></div>
                             </div>
                             <div class="stat-card" data-lm-group="dashboard" data-lm-key="expenses">
-                                <div class="stat-chip chip-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></div>
+                                <div class="stat-chip chip-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></div>
                                 <div class="stat-label">Expenses</div>
                                 <div class="stat-value db-neg" id="db-expenses">&ndash;</div>
                                 <div class="db-sub" id="db-expenses-sub"></div>
@@ -3146,6 +3198,12 @@
                                 <div class="fin-sum-sub" id="income-total-count">0 entries</div>
                             </div>
                             <div class="fin-sum-card">
+                                <span class="fin-sum-chip chip-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v4"/><rect x="7" y="9" width="4" height="6" rx="1"/><path d="M9 15v2"/><path d="M17 3v2"/><rect x="15" y="5" width="4" height="8" rx="1"/><path d="M17 13v3"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/></svg></span>
+                                <div class="fin-sum-label">Trading</div>
+                                <div class="fin-sum-value" id="inc-sum-trading">0.00</div>
+                                <div class="fin-sum-sub" id="inc-sub-trading">0 entries</div>
+                            </div>
+                            <div class="fin-sum-card">
                                 <span class="fin-sum-chip chip-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
                                 <div class="fin-sum-label">Salary</div>
                                 <div class="fin-sum-value" id="inc-sum-salary">0.00</div>
@@ -3168,6 +3226,23 @@
                                             <tr><th style="width:110px;">Date</th><th style="width:130px;">Account</th><th style="width:180px;">Amount</th><th>Description</th><th style="width:90px;"></th></tr>
                                         </thead>
                                         <tbody id="inc-body-misc"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="fin-group" id="inc-group-trading">
+                                <div class="fin-group-head" onclick="app.toggleIncomeGroup('trading')">
+                                    <span class="icon-chip chip-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v4"/><rect x="7" y="9" width="4" height="6" rx="1"/><path d="M9 15v2"/><path d="M17 3v2"/><rect x="15" y="5" width="4" height="8" rx="1"/><path d="M17 13v3"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/></svg></span>
+                                    <span class="fin-group-title">Trading</span>
+                                    <span class="fin-group-count" id="inc-count-trading">0</span>
+                                    <span class="fin-group-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                                </div>
+                                <div class="fin-group-body">
+                                    <table class="fin-table">
+                                        <thead>
+                                            <tr><th style="width:110px;">Date</th><th style="width:130px;">Account</th><th style="width:180px;">Amount</th><th>Description</th><th style="width:90px;"></th></tr>
+                                        </thead>
+                                        <tbody id="inc-body-trading"></tbody>
                                     </table>
                                 </div>
                             </div>
@@ -3224,14 +3299,7 @@
                                 <span class="fin-field-label">Category</span>
                                 <select id="expense-category-filter" class="fin-select" onchange="app.updateExpenseTable()">
                                     <option>All</option>
-                                    <option>Food</option>
-                                    <option>Transport</option>
-                                    <option>Subscriptions</option>
-                                    <option>Health</option>
-                                    <option>Shopping</option>
-                                    <option>Entertainment</option>
-                                    <option>Utilities</option>
-                                    <option>Other</option>
+                                    <!-- rest rendered from CATEGORIES -->
                                 </select>
                             </div>
                             <div class="fin-field">
@@ -3239,6 +3307,7 @@
                                 <div class="fin-pills" id="expense-account-pills"><!-- rendered from data.accounts --></div>
                             </div>
                             <div class="fin-toolbar-spacer"></div>
+                            <button class="fin-clear-btn" id="expense-tidy-btn" style="display:none;" onclick="app.tidyCategories()"></button>
                             <button class="fin-clear-btn" onclick="app.clearExpenseFilters()">Clear Filters</button>
                             <button class="fin-add-btn" onclick="app.openAddEntryModal('expense')">+ Add Entry</button>
                         </div>
@@ -3820,14 +3889,22 @@
                     </select>
                 </div>
 
+                <div class="form-group" style="position: relative;">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-control" id="entry-description" autocomplete="off" placeholder="Optional notes...">
+                    <div id="autocomplete-list" class="autocomplete-suggestions" style="display: none;"></div>
+                </div>
+
                 <div id="income-fields" style="display: none;">
                     <div class="form-group">
                         <label class="form-label">Source</label>
                         <select class="form-control" id="entry-source">
                             <option value="Miscellaneous" selected>Miscellaneous</option>
+                            <option value="Trading">Trading</option>
                             <option value="Salary">Salary</option>
                         </select>
                     </div>
+                    <div class="bud-remind" id="entry-source-note" aria-live="polite" style="display:none;"></div>
                 </div>
 
                 <div id="expense-fields" style="display: none;">
@@ -3835,24 +3912,12 @@
                         <label class="form-label">Category</label>
                         <select class="form-control" id="entry-category">
                             <option value="">Select Category</option>
-                            <option value="Food">Food</option>
-                            <option value="Transport">Transport</option>
-                            <option value="Subscriptions">Subscriptions</option>
-                            <option value="Health">Health</option>
-                            <option value="Shopping">Shopping</option>
-                            <option value="Entertainment">Entertainment</option>
-                            <option value="Utilities">Utilities</option>
-                            <option value="Other">Other</option>
+                            <!-- options rendered from CATEGORIES -->
                         </select>
                     </div>
+                    <div class="bud-muted" id="entry-cat-note" aria-live="polite" style="display:none;margin:-6px 0 10px;"></div>
                     <div class="bud-remind" id="entry-budget" aria-live="polite" style="display:none;"></div>
                     <label class="bud-oneoff"><input type="checkbox" id="entry-oneoff"> One-off, keep out of my budget</label>
-                </div>
-
-                <div class="form-group" style="position: relative;">
-                    <label class="form-label">Description</label>
-                    <input type="text" class="form-control" id="entry-description" autocomplete="off" placeholder="Optional notes...">
-                    <div id="autocomplete-list" class="autocomplete-suggestions" style="display: none;"></div>
                 </div>
 
                 <div class="form-buttons">
@@ -3868,7 +3933,7 @@
                 <span id="confirm-delete-title">Confirm Delete</span>
                 <button class="modal-close" onclick="closeConfirmDelete()">×</button>
             </div>
-            <div id="confirm-delete-message" style="margin-top:8px;color:var(--text);">Are you sure you want to delete this entry? This cannot be undone.</div>
+            <div id="confirm-delete-message" style="white-space:pre-line;margin-top:8px;color:var(--text);">Are you sure you want to delete this entry? This cannot be undone.</div>
             <div style="display:flex;gap:8px;margin-top:16px;">
                 <button class="override-btn" onclick="closeConfirmDelete()">Cancel</button>
                 <button class="delete-btn" id="confirm-delete-btn">Delete</button>
@@ -3953,7 +4018,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Category</label>
-                    <input type="text" class="form-control" id="pw-category" list="pw-category-options" placeholder="e.g. Email, Banking, Shopping" autocomplete="off">
+                    <input type="text" class="form-control" id="pw-category" data-list="pw-category-options" placeholder="e.g. Email, Banking, Shopping" autocomplete="off">
                     <datalist id="pw-category-options"></datalist>
                 </div>
                 <div class="form-group">
@@ -4462,10 +4527,11 @@
 
             // ══ Dashboard period ══
             // One period drives every card on the Dashboard: a single month
-            // (stepped with ◀ ▶), a rolling 3 or 6 months, this year so far, or
+            // (stepped with ◀ ▶), this month next to last month (2m, see
+            // r.compare), a rolling 3 or 6 months, this year so far, or
             // all time. Only the mode is remembered; month mode always opens
             // on the current month.
-            dbPeriod: (['month', '3m', '6m', 'year', 'all'].includes(localStorage.getItem('dbPeriod')) ? localStorage.getItem('dbPeriod') : 'month'),
+            dbPeriod: (['month', '2m', '3m', '6m', 'year', 'all'].includes(localStorage.getItem('dbPeriod')) ? localStorage.getItem('dbPeriod') : 'month'),
             dbMonth: null,            // 1st of the month being browsed; null = current month
 
             setDbPeriod(p) {
@@ -4495,6 +4561,24 @@
                 const now = new Date();
                 const todayKey = this.calDateKey(now);
                 switch (this.dbPeriod) {
+                    case '2m': {
+                        const y = now.getFullYear(), mo = now.getMonth();
+                        const start = new Date(y, mo - 1, 1), last = new Date(y, mo, 0);
+                        const day = Math.min(now.getDate(), last.getDate());
+                        const name = (d, month) => d.toLocaleDateString('en-GB', { month });
+                        const startKey = this.calDateKey(start), short = name(start, 'short');
+                        return {
+                            mode: '2m', startKey, endKey: todayKey, prev: null, daily: false,
+                            label: `${name(now, 'long')} next to ${name(start, 'long')}`, prevLabel: '',
+                            compare: {
+                                cur: { startKey: this.calDateKey(new Date(y, mo, 1)), endKey: todayKey },
+                                last: { startKey, endKey: this.calDateKey(last) },
+                                // Same days of last month, the fair comparison while this one is running
+                                same: { startKey, endKey: this.calDateKey(new Date(y, mo - 1, day)) },
+                                curName: name(now, 'short'), lastName: short, sameName: day === 1 ? `1 ${short}` : `1–${day} ${short}`
+                            }
+                        };
+                    }
                     case '3m':
                     case '6m': {
                         const n = this.dbPeriod === '3m' ? 3 : 6;
@@ -4707,6 +4791,17 @@
                     });
                 });
 
+                this.fillCategorySelects();
+                document.getElementById('entry-category').addEventListener('input', () => this.clearAutoCategory());
+                document.getElementById('entry-description').addEventListener('input', () => { this.autoCategory(); this.renderEntryBudget(); });
+                document.getElementById('entry-account').addEventListener('input', (e) => {
+                    // A new entry follows its account's currency (Westpac = AUD)
+                    if (!this.editingEntryId && this.ACCOUNTS.includes(e.target.value)) document.getElementById('entry-currency').value = this.accountCurrency(e.target.value);
+                    this.renderSourceNote();
+                    this.renderEntryBudget();
+                });
+                document.getElementById('entry-source').addEventListener('input', () => this.renderSourceNote());
+
                 document.getElementById('entry-form').addEventListener('submit', (e) => {
                     e.preventDefault();
                     this.saveEntry();
@@ -4732,6 +4827,8 @@
                                 item.addEventListener('click', () => {
                                     descInput.value = suggestion;
                                     listEl.style.display = 'none';
+                                    this.autoCategory();
+                                    this.renderEntryBudget();
                                 });
                                 listEl.appendChild(item);
                             });
@@ -4825,6 +4922,17 @@
                 }
             },
 
+            // See .tab-in: slide from the right when going right along the dock
+            playTabIn(from, to) {
+                const order = [...document.querySelectorAll('.tab-btn[data-tab]')].map(b => b.dataset.tab);
+                const dx = (order.indexOf(to.dataset.tab) < order.indexOf(from.dataset.tab) ? -1 : 1) * (this.isCompactLayout() ? 8 : 16);
+                clearTimeout(this._tabInTimer);
+                document.querySelectorAll('.tab-in').forEach(t => t.classList.remove('tab-in'));
+                to.style.setProperty('--tab-dx', dx + 'px');
+                to.classList.add('tab-in');
+                this._tabInTimer = setTimeout(() => to.classList.remove('tab-in'), 480);
+            },
+
             switchTab(tabName) {
                 // Monthly Spending was folded into the Dashboard (2026-11)
                 if (tabName === 'monthly-spending') tabName = 'dashboard';
@@ -4838,7 +4946,9 @@
                     content.classList.remove('active');
                 });
 
-                document.querySelector(`.tab-content[data-tab="${tabName}"]`).classList.add('active');
+                const nextTab = document.querySelector(`.tab-content[data-tab="${tabName}"]`);
+                nextTab.classList.add('active');
+                if (prevTab && prevTab !== nextTab) this.playTabIn(prevTab, nextTab);
                 try { this.syncMobileNav(); } catch (e) {}
                 if (this._light) this.paintLight(true);
 
@@ -4882,6 +4992,7 @@
                 // A cancelled edit must not leave its id behind: the next new
                 // entry would overwrite the one that was being edited.
                 this.editingEntryId = null;
+                this.clearAutoCategory();
                 document.getElementById('entry-modal-overlay').classList.add('active');
                 if (type) this.selectEntryType(type);
                 // Default the date to the last one entered this session (or today), so
@@ -4889,6 +5000,11 @@
                 // editIncome/editExpense overwrite this with the entry's own date afterwards.
                 const dateEl = document.getElementById('entry-date');
                 if (dateEl) dateEl.value = this.lastEntryDate || new Date().toISOString().split('T')[0];
+                // Nearly every entry is baht from the main account
+                const main = this.ACCOUNTS.includes(this.HOME_MAIN_ACCOUNT) ? this.HOME_MAIN_ACCOUNT : (this.ACCOUNTS[0] || '');
+                document.getElementById('entry-account').value = main;
+                document.getElementById('entry-currency').value = main ? this.accountCurrency(main) : 'THB';
+                this.renderSourceNote();
                 this.renderEntryBudget();
             },
 
@@ -4931,9 +5047,10 @@
                 document.getElementById('entry-account').value = entry.account;
                 // Sources that no longer exist (Freelance) edit as Miscellaneous,
                 // which is where the Income tab already lists them
-                document.getElementById('entry-source').value = entry.source === 'Salary' ? 'Salary' : 'Miscellaneous';
+                document.getElementById('entry-source').value = this.incomeSource(entry);
                 document.getElementById('entry-description').value = entry.description || '';
                 this.editingEntryId = id;
+                this.renderSourceNote();
             },
 
             editExpense(id) {
@@ -4966,10 +5083,11 @@
 
                 if (this.currentEntryType === 'income') {
                     const source = document.getElementById('entry-source').value;
+                    const withdrawnFrom = this.tradingEntryFrom(source, account);   // undefined = not saved
                     if (this.editingEntryId) {
                         const idx = this.data.income.findIndex(e => e.id === this.editingEntryId);
                         if (idx !== -1) {
-                            this.data.income[idx] = Object.assign({}, this.data.income[idx], { date, amount, currency, account, source, description });
+                            this.data.income[idx] = Object.assign({}, this.data.income[idx], { date, amount, currency, account, source, description, withdrawnFrom });
                         }
                         this.editingEntryId = null;
                     } else {
@@ -4980,7 +5098,8 @@
                             currency,
                             account,
                             source,
-                            description
+                            description,
+                            withdrawnFrom
                         });
                         // make sure the source group the entry landed in is open
                         this._expandIncomeGroup(source);
@@ -5222,13 +5341,13 @@
             // the native AUD/THB amounts
             dbFlows(r) {
                 const f = { inc: 0, exp: 0, incAUD: 0, incTHB: 0, expAUD: 0, expTHB: 0 };
-                (this.data.income || []).forEach(e => {
+                this.earnList().forEach(e => {
                     if (!this.dbIn(e.date, r)) return;
                     const a = Number(e.amount) || 0;
                     f.inc += this.formatAmountForDisplay(a, e.currency);
                     if (e.currency === 'AUD') f.incAUD += a; else f.incTHB += a;
                 });
-                (this.data.expenses || []).forEach(e => {
+                this.spendList().forEach(e => {
                     if (!this.dbIn(e.date, r)) return;
                     const a = Number(e.amount) || 0;
                     f.exp += this.formatAmountForDisplay(a, e.currency);
@@ -5266,6 +5385,20 @@
                 set('db-networth-sub', row('Banks', this.fmtMoney(banks)) +
                     (this.ACCOUNTS.includes(tAcc) ? row(`Trading · ${this.esc(tAcc)} excl. credit`, this.fmtMoney(trading)) : '') +
                     '<div>as of today</div>');
+
+                const c = r.compare;
+                [['income', 'Income'], ['expenses', 'Expenses']].forEach(([k, t]) => {
+                    const l = document.querySelector(`.dash-grid [data-lm-key="${k}"] .stat-label`);
+                    if (l) l.textContent = c ? `${t} · ${c.curName}` : t;
+                });
+                if (c) {
+                    const cur = this.dbFlows(c.cur), last = this.dbFlows(c.last), same = this.dbFlows(c.same);
+                    [['income', 'inc', true], ['expenses', 'exp', false]].forEach(([id, k, good]) => {
+                        set('db-' + id, this.fmtMoney(cur[k]));
+                        set(`db-${id}-sub`, row(c.sameName, this.fmtMoney(same[k])) + row(`All of ${c.lastName}`, this.fmtMoney(last[k])) + `<div>${this.dbDelta(cur[k], same[k], good, c.sameName)}</div>`);
+                    });
+                    return;
+                }
 
                 const f = this.dbFlows(r);
                 const p = r.prev ? this.dbFlows(r.prev) : null;
@@ -5313,8 +5446,8 @@
                     data: {
                         labels: buckets.map(b => b.label),
                         datasets: [
-                            { label: 'Income', data: buckets.map(b => sum(this.data.income || [], b)), backgroundColor: 'rgba(34,197,94,0.6)', hoverBackgroundColor: '#22C55E', borderRadius: 4, maxBarThickness: 22 },
-                            { label: 'Expenses', data: buckets.map(b => sum(this.data.expenses || [], b)), backgroundColor: 'rgba(239,83,80,0.6)', hoverBackgroundColor: '#EF5350', borderRadius: 4, maxBarThickness: 22 }
+                            { label: 'Income', data: buckets.map(b => sum(this.earnList(), b)), backgroundColor: 'rgba(34,197,94,0.6)', hoverBackgroundColor: '#22C55E', borderRadius: 4, maxBarThickness: 22 },
+                            { label: 'Expenses', data: buckets.map(b => sum(this.spendList(), b)), backgroundColor: 'rgba(239,83,80,0.6)', hoverBackgroundColor: '#EF5350', borderRadius: 4, maxBarThickness: 22 }
                         ]
                     },
                     options: {
@@ -5385,21 +5518,28 @@
                 const events = this.dbBalanceEvents();
                 let running = 0;
                 events.forEach(e => { if (e.date < r.startKey) running += e.v; });
-                const buckets = this.dbBuckets(r);
+                let buckets = this.dbBuckets(r);
+                if (r.compare) {   // two months: day by day, straight through
+                    buckets = [];
+                    for (const d = new Date(r.startKey + 'T12:00:00'); this.calDateKey(d) <= r.endKey; d.setDate(d.getDate() + 1)) {
+                        const k = this.calDateKey(d);
+                        buckets.push({ label: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), startKey: k, endKey: k });
+                    }
+                }
                 const data = buckets.map(b => {
                     events.forEach(e => { if (this.dbIn(e.date, b)) running += e.v; });
                     return Math.round(running * 100) / 100;
                 });
                 const lineCtx = ctx.getContext('2d');
                 const fill = lineCtx.createLinearGradient(0, 0, 0, 300);
-                fill.addColorStop(0, 'rgba(139,92,246,0.28)');
-                fill.addColorStop(1, 'rgba(139,92,246,0)');
+                fill.addColorStop(0, 'rgba(34,197,94,0.28)');
+                fill.addColorStop(1, 'rgba(34,197,94,0)');
                 const muted = app.cssVar('--text-muted');
                 window.incomeExpensesChart = new Chart(lineCtx, {
                     type: 'line',
                     data: {
                         labels: buckets.map(b => b.label),
-                        datasets: [{ label: 'Cash balance', data, backgroundColor: fill, borderColor: '#8B5CF6', pointRadius: 0, pointHitRadius: 12, fill: true, tension: 0.35, borderWidth: 2.5 }]
+                        datasets: [{ label: 'Cash balance', data, backgroundColor: fill, borderColor: '#22C55E', pointRadius: 0, pointHitRadius: 12, fill: true, tension: 0.35, borderWidth: 2.5 }]
                     },
                     options: {
                         responsive: true, maintainAspectRatio: false,
@@ -5427,7 +5567,7 @@
 
             finCatChip(category) {
                 const key = String(category || 'Other').toLowerCase().replace(/[^a-z]/g, '');
-                const known = ['food', 'transport', 'subscriptions', 'health', 'shopping', 'entertainment', 'utilities'];
+                const known = this.BUDGET_CATS.map(c => c.toLowerCase().replace(/[^a-z]/g, ''));
                 const cls = known.indexOf(key) !== -1 ? 'fin-cat-' + key : 'fin-cat-other';
                 return `<span class="fin-chip ${cls}">${this.esc(category || 'Other')}</span>`;
             },
@@ -5443,8 +5583,24 @@
             // source (no job any more); Salary is kept for its history. Freelance
             // was removed 2026-11 — any old entry with an unknown source, Freelance
             // included, is grouped and totalled under Miscellaneous.
-            INCOME_SOURCES: ['Miscellaneous', 'Salary'],
-            srcKey(source) { return source === 'Salary' ? 'salary' : 'misc'; },
+            // Trading = money withdrawn from the trading account, whether it was
+            // saved with the Withdraw button or picked as the source here.
+            INCOME_SOURCES: ['Miscellaneous', 'Trading', 'Salary'],
+            srcKey(source) { return source === 'Salary' ? 'salary' : source === 'Trading' ? 'trading' : 'misc'; },
+            incomeSource(e) { return e.source === 'Salary' ? 'Salary' : e.source === 'Trading' || this.withdrawnFrom(e) ? 'Trading' : 'Miscellaneous'; },
+
+            // A Trading entry takes the same amount off the trading account,
+            // so the money isn't counted in both places.
+            tradingEntryFrom(source, account) {
+                const t = this.tradingAccount();
+                return source === 'Trading' && account !== t && this.ACCOUNTS.includes(t) ? t : undefined;
+            },
+            renderSourceNote() {
+                const note = document.getElementById('entry-source-note'), val = (id) => document.getElementById(id).value;
+                const from = this.tradingEntryFrom(val('entry-source'), val('entry-account'));
+                note.textContent = from ? `A withdrawal: this also takes the amount off your ${from} balance` : '';
+                note.style.display = from ? 'block' : 'none';
+            },
 
             incomeAccountFilter: '',
             setIncomeAccountFilter(account, btn) {
@@ -5477,8 +5633,8 @@
                 }
                 filtered = this._incomeFilterPass(filtered);
 
-                const groups = { 'Salary': [], 'Miscellaneous': [] };
-                filtered.forEach(e => { (groups[e.source] || groups['Miscellaneous']).push(e); });
+                const groups = { 'Salary': [], 'Trading': [], 'Miscellaneous': [] };
+                filtered.forEach(e => { groups[this.incomeSource(e)].push(e); });
 
                 this.INCOME_SOURCES.forEach(src => {
                     const k = this.srcKey(src);
@@ -5492,7 +5648,7 @@
                             <td class="fin-date-cell">${this.formatTableDate(entry.date)}</td>
                             <td>${this.finAcctChip(entry.account)}</td>
                             <td>${this.finAmountCell(entry, 1)}</td>
-                            <td class="fin-desc-cell" title="${this.esc(entry.description || '')}">${this.esc(entry.description || '—')}${this.withdrawnFrom(entry) ? `<span class="fin-wd-chip">from ${this.esc(this.withdrawnFrom(entry))}</span>` : ''}</td>
+                            <td class="fin-desc-cell" title="${this.esc(entry.description || '')}">${this.esc(entry.description || '—')}${this.withdrawnFrom(entry) ? `<span class="fin-wd-chip">from ${this.esc(this.withdrawnFrom(entry))}</span>` : ''}${this.isBrokerEntry(entry) ? '<span class="bud-tag">Not in stats</span>' : ''}</td>
                             <td>${this.finActionBtns('Income', entry.id)}</td>`;
                         tbody.appendChild(row);
                     });
@@ -5521,7 +5677,7 @@
                 }
                 // No month picked: follow the Dashboard's period
                 const r = this.dbRange();
-                const labels = { '3m': 'Total Last 3 Months', '6m': 'Total Last 6 Months', year: 'Total This Year', all: 'Total All Time' };
+                const labels = { '2m': 'Total Last 2 Months', '3m': 'Total Last 3 Months', '6m': 'Total Last 6 Months', year: 'Total This Year', all: 'Total All Time' };
                 const label = r.mode === 'month' ? (r.isCurrent ? 'Total This Month' : `Total ${r.label}`) : labels[r.mode];
                 if (r.mode === 'all') return { label, test: () => true };
                 return { label, test: (entry) => this.dbIn(entry.date, r) };
@@ -5532,21 +5688,21 @@
                 const tfInfo = this.timeframeTotalFilter(monthEl ? monthEl.value : '');
                 const incLabel = document.getElementById('income-total-label');
                 if (incLabel) incLabel.textContent = tfInfo.label;
-                const filtered = this._incomeFilterPass(this.data.income.filter(tfInfo.test));
+                const filtered = this._incomeFilterPass(this.earnList().filter(tfInfo.test));
 
                 let total = 0;
-                const bySource = { 'Salary': { sum: 0, n: 0 }, 'Miscellaneous': { sum: 0, n: 0 } };
+                const bySource = { 'Salary': { sum: 0, n: 0 }, 'Trading': { sum: 0, n: 0 }, 'Miscellaneous': { sum: 0, n: 0 } };
                 filtered.forEach(entry => {
                     const v = this.formatAmountForDisplay(entry.amount, entry.currency);
                     total += v;
-                    const b = bySource[entry.source] || bySource['Miscellaneous'];
+                    const b = bySource[this.incomeSource(entry)];
                     b.sum += v; b.n++;
                 });
 
                 const totEl = document.getElementById('income-total-aud');
                 if (totEl) totEl.textContent = this.formatCurrencyLabel(total);
                 const cntEl = document.getElementById('income-total-count');
-                if (cntEl) cntEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+                if (cntEl) cntEl.textContent = this.incomeAccountFilter === this.tradingAccount() ? `${this.tradingAccount()} isn’t counted in stats` : `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
                 this.INCOME_SOURCES.forEach(src => {
                     const k = this.srcKey(src);
                     const b = bySource[src];
@@ -5561,7 +5717,7 @@
                 this.updateIncomeTable();
             },
 
-            // collapsible source groups (Miscellaneous / Salary)
+            // collapsible source groups
             toggleIncomeGroup(key) {
                 const g = document.getElementById('inc-group-' + key);
                 if (g) g.classList.toggle('collapsed');
@@ -5638,13 +5794,14 @@
                             <td>${this.finCatChip(entry.category)}</td>
                             <td>${this.finAcctChip(entry.account)}</td>
                             <td>${this.finAmountCell(entry, -1)}</td>
-                            <td class="fin-desc-cell" title="${this.esc(entry.description || '')}">${this.esc(entry.description || '—')}${entry.oneOff ? '<span class="bud-tag">One-off</span>' : ''}</td>
+                            <td class="fin-desc-cell" title="${this.esc(entry.description || '')}">${this.esc(entry.description || '—')}${entry.oneOff ? '<span class="bud-tag">One-off</span>' : ''}${this.isBrokerEntry(entry) ? '<span class="bud-tag">Not in stats</span>' : ''}</td>
                             <td>${this.finActionBtns('Expense', entry.id)}</td>`;
                         tbody.appendChild(row);
                     });
                     if (!filtered.length) tbody.innerHTML = `<tr><td colspan="6"><div class="fin-empty">No expenses match these filters. Try adjusting them or add a new entry.</div></td></tr>`;
                 }
 
+                this.renderTidyBtn();
                 this.updateExpenseMonthlyTotal();
             },
 
@@ -5653,7 +5810,7 @@
                 const tfInfo = this.timeframeTotalFilter(monthEl ? monthEl.value : '');
                 const expLabel = document.getElementById('expense-total-label');
                 if (expLabel) expLabel.textContent = tfInfo.label;
-                const filtered = this._expenseFilterPass(this.data.expenses.filter(tfInfo.test));
+                const filtered = this._expenseFilterPass(this.spendList().filter(tfInfo.test));
 
                 let total = 0;
                 const byCat = {};
@@ -5667,7 +5824,7 @@
                 const totEl = document.getElementById('expense-total-aud');
                 if (totEl) totEl.textContent = this.formatCurrencyLabel(total);
                 const cntEl = document.getElementById('expense-total-count');
-                if (cntEl) cntEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+                if (cntEl) cntEl.textContent = this.expenseAccountFilter === this.tradingAccount() ? `${this.tradingAccount()} isn’t counted in stats` : `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
 
                 let topCat = '', topVal = 0;
                 Object.keys(byCat).forEach(cat => { if (byCat[cat] > topVal) { topCat = cat; topVal = byCat[cat]; } });
@@ -5700,6 +5857,122 @@
                 this.updateExpenseTable();
             },
 
+            // ══ EXPENSE CATEGORIES ═════════════════════════════════════════
+            // The names are BUDGET_CATS; these are the examples shown on hover.
+            CATEGORY_HINTS: {
+                Food: 'meals, delivery, groceries, drinks',
+                Shopping: 'clothes, gadgets, things for home',
+                Transport: 'fuel, parking, taxi, train, car wash',
+                Health: 'doctor, medicine, gym',
+                'Personal Care': 'laundry, haircut, massage, skincare',
+                Subscriptions: 'Netflix, Spotify, apps',
+                Entertainment: 'games, movies, activities',
+                Travel: 'hotel, flights, beach seat, paid toilet',
+                Pets: 'cat food, vet, litter',
+                'Friends & Family': 'gifts, treating or helping someone',
+                Utilities: 'rent, internet, power, water bill',
+                Other: 'anything that fits nowhere else'
+            },
+            // First match wins. Only words with one clear meaning belong here.
+            CATEGORY_WORDS: [
+                ['Transport', /\b(parking|car wash|fuel|petrol|taxi|bts|mrt|train|toll|driver'?s? licen[cs]e)\b/i],
+                ['Personal Care', /\b(laundry|hair ?cut|barber|massage|lip balm|skincare|shampoo)\b/i],
+                ['Travel', /\b(hotel|hostel|resort|airbnb|flight|bathroom|toilet|seat|beach (table|chair))\b/i],
+                ['Pets', /^cat$|\b(cat (food|litter)|vet|litter)\b/i],
+                ['Friends & Family', /\b(gift|for (a )?friend)\b/i],
+                ['Utilities', /\b(rent|internet|electricity|water bill)\b/i],
+                ['Health', /\b(doctor|medicine|pharmacy|dentist|gym|fitness)\b/i]
+            ],
+
+            fillCategorySelects() {
+                const opts = (hints) => this.BUDGET_CATS.map(c => `<option value="${this.esc(c)}"${hints ? ` data-hint="${this.esc(this.CATEGORY_HINTS[c])}"` : ''}>${this.esc(c)}</option>`).join('');
+                document.getElementById('entry-category').insertAdjacentHTML('beforeend', opts(true));
+                document.getElementById('expense-category-filter').insertAdjacentHTML('beforeend', opts(false));
+            },
+
+            // A clear word decides; otherwise whatever this exact description
+            // was filed under most often before. '' when there's nothing to go on.
+            suggestCategory(text) {
+                const t = String(text || '').trim();
+                if (!t) return '';
+                const hit = this.CATEGORY_WORDS.find(([, re]) => re.test(t));
+                if (hit) return hit[0];
+                const n = {};
+                (this.data.expenses || []).forEach(e => {
+                    if (String(e.description || '').trim().toLowerCase() === t.toLowerCase() && e.category !== 'Other' && this.BUDGET_CATS.includes(e.category)) n[e.category] = (n[e.category] || 0) + 1;
+                });
+                return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || '';
+            },
+
+            // Fill Category from the description until the user picks one
+            autoCategory() {
+                const sel = document.getElementById('entry-category'), note = document.getElementById('entry-cat-note');
+                if (this.currentEntryType !== 'expense' || this.editingEntryId || (sel.value && !this._autoCat)) return;
+                const c = this.suggestCategory(document.getElementById('entry-description').value);
+                sel.value = c;
+                this._autoCat = !!c;
+                note.textContent = 'Picked from your description. Change it if it’s wrong.';
+                note.style.display = c ? 'block' : 'none';
+                this.renderEntryBudget();
+            },
+
+            clearAutoCategory() {
+                this._autoCat = false;
+                document.getElementById('entry-cat-note').style.display = 'none';
+            },
+
+            // Entries on the trading account are broker credit going in and out,
+            // not the user's money: they move that account's balance but are
+            // neither income nor spending. (Withdrawals are saved on the account
+            // that receives them, so they do count as income.)
+            // Every total uses spendList()/earnList(); balances and the Trading
+            // tab keep using the full lists.
+            isBrokerEntry(e) { return !!e && e.account === this.tradingAccount(); },
+            spendList() { return (this.data.expenses || []).filter(e => !this.isBrokerEntry(e)); },
+            earnList() { return (this.data.income || []).filter(e => !this.isBrokerEntry(e)); },
+
+            // Old entries whose whole description has one obvious home
+            TIDY_RULES: [
+                ['Transport', ['Other', 'Utilities'], /^(parking|fuel|driver'?s? licen[cs]e)$/i],
+                ['Personal Care', ['Other', 'Health', 'Entertainment', 'Shopping'], /^(laundry|hair ?cut|massage|lip balm)$/i],
+                ['Travel', ['Other'], /^(hotel|seat|bathroom|beach bathroom)$/i],
+                ['Pets', ['Other', 'Shopping', 'Food'], /^cat$/i]
+            ],
+            tidyMoves() {
+                const out = [];
+                this.spendList().forEach(e => {
+                    const d = String(e.description || '').trim();
+                    const rule = this.TIDY_RULES.find(([, from, re]) => from.includes(e.category || 'Other') && re.test(d));
+                    if (rule) out.push({ id: e.id, to: rule[0], name: d.charAt(0).toUpperCase() + d.slice(1).toLowerCase() });
+                });
+                return out;
+            },
+            renderTidyBtn() {
+                const b = document.getElementById('expense-tidy-btn'), n = this.tidyMoves().length;
+                if (!b) return;
+                b.style.display = n ? '' : 'none';
+                b.textContent = `Sort old entries (${n})`;
+            },
+            tidyCategories() {
+                const moves = this.tidyMoves();
+                if (!moves.length) return;
+                const lines = this.BUDGET_CATS.map(c => {
+                    const names = {};
+                    moves.filter(m => m.to === c).forEach(m => { names[m.name] = (names[m.name] || 0) + 1; });
+                    const list = Object.keys(names).map(k => names[k] > 1 ? `${k} ×${names[k]}` : k).join(', ');
+                    return list ? `${c}: ${list}` : '';
+                }).filter(Boolean);
+                this.openConfirmDelete(() => {
+                    const to = {}; moves.forEach(m => { to[m.id] = m.to; });
+                    this.data.expenses = this.data.expenses.map(e => to[e.id] ? Object.assign({}, e, { category: to[e.id] }) : e);
+                    this.saveData();
+                    this.updateExpenseTable();
+                    this.updateDashboard();
+                    this.refreshBudget();
+                    this.showToast(`${moves.length} entries sorted`);
+                }, null, { title: 'Sort old entries', confirmText: 'Move them', message: `These ${moves.length} entries would move to a clearer category:\n\n${lines.join('\n')}\n\nOnly the category changes. Amounts and dates stay the same.` });
+            },
+
             // ══ BUDGET ═════════════════════════════════════════════════════
             // data.budget = { currency, months: { 'YYYY-MM': { limits, savingsGoal } | null } }.
             // Left unset until the first edit, so a fresh device never pushes
@@ -5711,7 +5984,7 @@
             // month; budgetData() reads that as BUDGET_FIRST's. Expenses
             // flagged `oneOff` don't count against limits, but they do count
             // in the savings figure, because the money is still gone.
-            BUDGET_CATS: ['Food', 'Shopping', 'Transport', 'Health', 'Subscriptions', 'Entertainment', 'Other', 'Utilities'],
+            BUDGET_CATS: ['Food', 'Shopping', 'Transport', 'Health', 'Personal Care', 'Subscriptions', 'Entertainment', 'Travel', 'Pets', 'Friends & Family', 'Utilities', 'Other'],
             BUDGET_BILLS: ['Subscriptions', 'Utilities'],   // paid in one go, so never "too fast"
             BUDGET_START: {
                 currency: 'THB', savingsGoal: 3000,
@@ -5794,7 +6067,7 @@
                 const { limits, goal, set } = this.budgetNow(m);
                 const spent = {}; this.BUDGET_CATS.forEach(c => { spent[c] = 0; });
                 let total = 0, oneOffs = 0, todaySpend = 0, income = 0;
-                (this.data.expenses || []).forEach(e => {
+                this.spendList().forEach(e => {
                     const date = String(e.date || '');
                     if (date.slice(0, 7) !== m || e.id === skipId) return;
                     const v = this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
@@ -5803,7 +6076,7 @@
                     total += v;
                     if (date.slice(0, 10) === today) todaySpend += v;
                 });
-                (this.data.income || []).forEach(e => {
+                this.earnList().forEach(e => {
                     if (String(e.date || '').slice(0, 7) === m) income += this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
                 });
                 const limit = this.BUDGET_CATS.reduce((a, c) => a + limits[c], 0);
@@ -5825,6 +6098,7 @@
             budgetTone(s, cat) {
                 if (!s.set) return '';
                 const spent = s.spent[cat], limit = s.limits[cat];
+                if (!(limit > 0)) return '';   // no limit set, nothing to judge
                 if (spent > limit + 0.005) return 'over';
                 return s.isNow && spent > 0 && spent / limit > s.pace && !this.BUDGET_BILLS.includes(cat) ? 'fast' : '';
             },
@@ -5834,7 +6108,7 @@
                 const [y, m] = this.todayKey().split('-').map(Number);
                 const keys = [1, 2, 3].map(n => { const d = new Date(y, m - 1 - n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
                 const seen = new Set(), sum = {};
-                (this.data.expenses || []).forEach(e => {
+                this.spendList().forEach(e => {
                     const k = String(e.date || '').slice(0, 7);
                     if (!keys.includes(k)) return;
                     seen.add(k);
@@ -5853,8 +6127,8 @@
                 const [y, m] = this.todayKey().split('-').map(Number), sums = {};
                 for (let n = 1; n <= 6; n++) { const d = new Date(y, m - 1 - n, 1); sums[`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`] = 0; }
                 const used = new Set();
-                (this.data.expenses || []).forEach(e => { const k = String(e.date || '').slice(0, 7); if (k in sums) used.add(k); });
-                (this.data.income || []).forEach(e => {
+                this.spendList().forEach(e => { const k = String(e.date || '').slice(0, 7); if (k in sums) used.add(k); });
+                this.earnList().forEach(e => {
                     const k = String(e.date || '').slice(0, 7);
                     if (k in sums) { used.add(k); sums[k] += this.formatAmountForDisplay(Number(e.amount) || 0, e.currency); }
                 });
@@ -5879,7 +6153,7 @@
                 const d = new Date(this.todayKey() + 'T12:00:00'); d.setDate(d.getDate() - 90);
                 const from = past ? month + '-01' : this.dateKey(d), today = past ? month + '-31' : this.todayKey(), groups = {};
                 const least = past ? 3 : 4;
-                (this.data.expenses || []).forEach(e => {
+                this.spendList().forEach(e => {
                     const name = String(e.description || '').trim();
                     const date = String(e.date || '');
                     if (!name || e.oneOff || this.BUDGET_BILLS.includes(e.category) || date < from || date > today) return;
@@ -5971,7 +6245,7 @@
                         <div class="bud-card"><div class="bud-muted">Came in</div><div class="bud-value">${f(s.income)}</div></div>
                         <div class="bud-card"><div class="bud-muted">Saved that month</div><div class="bud-value ${s.net < 0 ? 'neg' : 'pos'}">${f(s.net)}</div><div class="bud-muted">No goal set</div></div>`;
                     document.getElementById('bud-pace').innerHTML = '<button class="home-card-link" id="bud-add" onclick="app.addBudgetMonth()">Add a budget for this month</button>';
-                    document.getElementById('bud-rows').innerHTML = this.BUDGET_CATS.map(c => `<div class="bud-row plain"><div class="bud-name">${c}</div>
+                    document.getElementById('bud-rows').innerHTML = this.BUDGET_CATS.map(c => `<div class="bud-row plain"><div class="bud-name">${this.esc(c)}</div>
                         <div class="bud-muted bud-bar">${s.total > 0 ? Math.round(s.spent[c] / s.total * 100) : 0}% of spending</div><div class="bud-limit">${f(s.spent[c])}</div></div>`).join('');
                 } else {
                 tiles.innerHTML = `
@@ -6000,14 +6274,14 @@
                     : s.isPast ? '<button class="home-card-link" id="bud-remove" onclick="app.removeBudgetMonth()">Remove this month’s budget</button>' : '';
                 document.getElementById('bud-rows').innerHTML = this.BUDGET_CATS.map(c => {
                     const spent = s.spent[c], limit = s.limits[c], left = limit - spent, tone = this.budgetTone(s, c);
-                    const pct = limit > 0 ? spent / limit * 100 : (spent > 0 ? 100 : 0);
+                    const pct = limit > 0 ? spent / limit * 100 : 0;
                     return `<div class="bud-row">
-                        <div><div class="bud-name">${c}</div><div class="bud-muted bud-left${tone === 'over' ? ' over' : ''}">${tone === 'over' ? f(-left) + ' over' : f(left) + ' left'}</div></div>
+                        <div><div class="bud-name">${this.esc(c)}</div><div class="bud-muted bud-left${tone === 'over' ? ' over' : ''}">${!(limit > 0) ? f(spent) + ' spent' : tone === 'over' ? f(-left) + ' over' : f(left) + ' left'}</div></div>
                         <div class="bud-bar">
                             <div class="bud-track"><span class="bud-fill" style="width:${Math.min(100, pct).toFixed(1)}%;"></span>${s.isNow ? `<span class="bud-now" style="left:${(s.pace * 100).toFixed(1)}%;"></span>` : ''}</div>
                             <div class="bud-muted">${limit > 0 ? Math.round(pct) + '% used' : 'No limit set'}${tone === 'fast' ? `, going fast with ${dayWord(s.daysLeft)} left` : ''}${usual[c] ? ` · usually ${f(usual[c])}` : ''}</div>
                         </div>
-                        <div class="bud-limit"><span>${f(spent)} /</span><input class="bud-input" id="bud-in-${c}" type="number" min="0" step="any" value="${inputVal(limit)}" aria-label="${c} monthly limit" onchange="app.setBudgetValue('${c}', this.value)"></div>
+                        <div class="bud-limit"><span>${f(spent)} /</span><input class="bud-input" id="bud-in-${c.replace(/[^A-Za-z]/g, '')}" type="number" min="0" step="any" value="${inputVal(limit)}" aria-label="${c} monthly limit" onchange="app.setBudgetValue('${c}', this.value)"></div>
                     </div>`;
                 }).join('');
                 }
@@ -6029,7 +6303,7 @@
                 const el = document.getElementById('home-budget-body');
                 if (!el) return;
                 const s = this.budgetStats(), f = (v) => this.fmtBud(v);
-                const use = (c) => s.limits[c] > 0 ? s.spent[c] / s.limits[c] : (s.spent[c] > 0 ? 9 : 0);
+                const use = (c) => s.limits[c] > 0 ? s.spent[c] / s.limits[c] : 0;
                 // Biggest spending first; fitHomeBudget() shows as many as the card has room for
                 const top = this.BUDGET_CATS.slice().sort((a, b) => (s.spent[b] || 0) - (s.spent[a] || 0));
                 el.innerHTML = `
@@ -6037,7 +6311,7 @@
                     <div class="bud-value${s.today < 0 ? ' neg' : ''}" style="margin:2px 0;">${f(Math.abs(s.today))}</div>` +
                     top.map(c => {
                         const left = s.limits[c] - s.spent[c], tone = this.budgetTone(s, c);
-                        return `<div class="bud-mini"><div><span>${c}</span><span>${tone === 'over' ? f(-left) + ' over' : f(left) + ' left'}</span></div>
+                        return `<div class="bud-mini"><div><span>${this.esc(c)}</span><span>${!(s.limits[c] > 0) ? f(s.spent[c]) + ' spent' : tone === 'over' ? f(-left) + ' over' : f(left) + ' left'}</span></div>
                             <div class="bud-track"><span class="bud-fill" style="width:${Math.min(100, use(c) * 100).toFixed(1)}%;"></span></div></div>`;
                     }).join('') + this.homeLatestExpenses();
                 this.fitHomeBudget();
@@ -6049,14 +6323,14 @@
             },
 
             // Three bars at least; a card stretched taller shows more, up to
-            // every category. Only free-grid cards have a height of their own.
+            // eight. Only free-grid cards have a height of their own.
             fitHomeBudget() {
                 const card = document.querySelector('.home-area-budget');
                 if (!card || !card.clientHeight) return;
                 const bars = [...card.querySelectorAll('.bud-mini')];
                 bars.forEach((b, i) => { b.style.display = i < 3 ? '' : 'none'; });
                 if (!card.closest('.free-grid') || this.isCompactLayout()) return;
-                for (const b of bars.slice(3)) {
+                for (const b of bars.slice(3, 8)) {
                     b.style.display = '';
                     if (card.scrollHeight > card.clientHeight) { b.style.display = 'none'; break; }
                 }
@@ -6089,7 +6363,9 @@
                 el.style.display = 'none';
                 if (!cat || !date || !this.BUDGET_CATS.includes(cat)) return;
                 let text, tone = '';
-                if (document.getElementById('entry-oneoff').checked) {
+                if (this.isBrokerEntry({ account: val('entry-account'), description: val('entry-description') })) {
+                    text = this.tradingAccount() + ' entries change its balance, but don’t count as spending';
+                } else if (document.getElementById('entry-oneoff').checked) {
                     text = 'One-off: this won’t count against your ' + cat + ' limit';
                 } else {
                     const s = this.budgetStats(date.slice(0, 7), this.editingEntryId || undefined);
@@ -6099,7 +6375,8 @@
                     s.spent[cat] += this.formatAmountForDisplay(amount, cur);
                     const left = s.limits[cat] - s.spent[cat];
                     tone = this.budgetTone(s, cat);
-                    if (tone === 'over') text = `${amount ? 'This puts ' + cat : cat + ' is'} ${this.fmtBud(-left)} over its limit`;
+                    if (!(s.limits[cat] > 0)) text = `${cat}${amount ? ' after this' : ''}: ${this.fmtBud(s.spent[cat])} spent this month, no limit set`;
+                    else if (tone === 'over') text = `${amount ? 'This puts ' + cat : cat + ' is'} ${this.fmtBud(-left)} over its limit`;
                     else {
                         text = `${cat}${amount ? ' after this' : ''}: ${this.fmtBud(left)} left`;
                         if (s.isNow) text += ` for ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'}` + (this.BUDGET_BILLS.includes(cat) || s.daysLeft < 2 ? '' : `, about ${this.fmtBud(left / s.daysLeft)} a day`);
@@ -6129,7 +6406,8 @@
             CATEGORY_COLORS: {
                 Food: '#F59E0B', Transport: '#3B82F6', Subscriptions: '#8B5CF6',
                 Health: '#22C55E', Shopping: '#EC4899', Entertainment: '#14B8A6',
-                Utilities: '#EF5350', Other: '#94A3B8'
+                Utilities: '#EF5350', Travel: '#0EA5E9', 'Personal Care': '#D946EF',
+                Pets: '#B4783C', 'Friends & Family': '#84CC16', Other: '#94A3B8'
             },
             categoryColor(cat) { return this.CATEGORY_COLORS[cat] || this.CATEGORY_COLORS.Other; },
             hexToRgba(hex, a) {
@@ -6140,7 +6418,7 @@
             // Category totals for a period, biggest first
             dbCategoryTotals(r) {
                 const map = {};
-                (this.data.expenses || []).forEach(e => {
+                this.spendList().forEach(e => {
                     if (!this.dbIn(e.date, r)) return;
                     const c = e.category || 'Other';
                     map[c] = (map[c] || 0) + this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
@@ -6154,10 +6432,14 @@
                 const barCtx = document.getElementById('spending-bar-chart');
                 if (!barCtx) return;
                 if (window.spendingBarChart) { window.spendingBarChart.destroy(); window.spendingBarChart = null; }
-                const { map, cats } = this.dbCategoryTotals(r);
-                const total = cats.reduce((s, c) => s + map[c], 0);
+                // Comparing two months: a pair of bars per category, this month's on top
+                const cmp = r.compare, before = cmp ? this.dbCategoryTotals(cmp.last).map : {};
+                const { map } = this.dbCategoryTotals(cmp ? cmp.cur : r);
+                const size = (c) => Math.max(map[c] || 0, before[c] || 0);
+                const cats = [...new Set(Object.keys(map).concat(Object.keys(before)))].sort((a, b) => size(b) - size(a));
+                const total = cats.reduce((s, c) => s + (map[c] || 0), 0);
                 const totalEl = document.getElementById('db-spend-total');
-                if (totalEl) totalEl.textContent = this.fmtMoney(total);
+                if (totalEl) totalEl.innerHTML = cmp ? `<span class="db-head-hint" style="margin-right:10px;">solid ${cmp.curName}, faded ${cmp.lastName}</span>${this.fmtMoney(total)}` : this.fmtMoney(total);
                 const empty = document.getElementById('db-spend-empty');
                 if (empty) empty.style.display = cats.length ? 'none' : '';
                 if (!cats.length) return;
@@ -6168,26 +6450,26 @@
                 const barValueLabels = {
                     id: 'barValueLabels',
                     afterDatasetsDraw(chart) {
-                        const meta = chart.getDatasetMeta(0);
-                        const vals = chart.data.datasets[0].data;
-                        const sum = vals.reduce((s, v) => s + v, 0);
                         const c = chart.ctx;
                         c.save();
                         c.font = '700 11px -apple-system, "Segoe UI", Roboto, sans-serif';
                         c.textBaseline = 'middle';
-                        meta.data.forEach((bar, i) => {
-                            const v = vals[i];
-                            const text = `${app.fmtMoneyShort(v)} · ${sum ? Math.round((v / sum) * 100) : 0}%`;
-                            const w = c.measureText(text).width;
-                            if (bar.x + 8 + w <= chart.width - 4) {
-                                c.textAlign = 'left';
-                                c.fillStyle = app.cssVar('--text-2');
-                                c.fillText(text, bar.x + 8, bar.y);
-                            } else {
-                                c.textAlign = 'right';
-                                c.fillStyle = '#fff';
-                                c.fillText(text, bar.x - 8, bar.y);
-                            }
+                        chart.data.datasets.forEach((set, n) => {
+                            const vals = set.data, sum = vals.reduce((s, v) => s + v, 0);
+                            chart.getDatasetMeta(n).data.forEach((bar, i) => {
+                                const v = vals[i];
+                                const text = cmp ? app.fmtMoneyShort(v) : `${app.fmtMoneyShort(v)} · ${sum ? Math.round((v / sum) * 100) : 0}%`;
+                                const w = c.measureText(text).width;
+                                if (bar.x + 8 + w <= chart.width - 4) {
+                                    c.textAlign = 'left';
+                                    c.fillStyle = app.cssVar(n ? '--text-muted' : '--text-2');
+                                    c.fillText(text, bar.x + 8, bar.y);
+                                } else {
+                                    c.textAlign = 'right';
+                                    c.fillStyle = '#fff';
+                                    c.fillText(text, bar.x - 8, bar.y);
+                                }
+                            });
                         });
                         c.restore();
                     }
@@ -6198,11 +6480,18 @@
                     data: {
                         labels: cats,
                         datasets: [{
-                            data: cats.map(c => map[c]),
+                            label: cmp ? cmp.curName : '',
+                            data: cats.map(c => map[c] || 0),
                             backgroundColor: cats.map(c => this.hexToRgba(this.categoryColor(c), 0.8)),
                             hoverBackgroundColor: cats.map(c => this.categoryColor(c)),
                             borderRadius: 6, maxBarThickness: 26
-                        }]
+                        }].concat(cmp ? [{
+                            label: cmp.lastName,
+                            data: cats.map(c => before[c] || 0),
+                            backgroundColor: cats.map(c => this.hexToRgba(this.categoryColor(c), 0.28)),
+                            hoverBackgroundColor: cats.map(c => this.hexToRgba(this.categoryColor(c), 0.45)),
+                            borderRadius: 6, maxBarThickness: 26
+                        }] : [])
                     },
                     options: {
                         indexAxis: 'y', responsive: true, maintainAspectRatio: false,
@@ -6211,7 +6500,7 @@
                         onHover: (evt, els) => { if (evt.native) evt.native.target.style.cursor = els && els.length ? 'pointer' : 'default'; },
                         plugins: {
                             legend: { display: false },
-                            tooltip: { callbacks: { label: (ctx) => ' ' + app.fmtMoney(ctx.parsed.x) + ` (${total ? Math.round(ctx.parsed.x / total * 100) : 0}%)` } }
+                            tooltip: { callbacks: { label: (ctx) => cmp ? ` ${ctx.dataset.label}: ${app.fmtMoney(ctx.parsed.x)}` : ' ' + app.fmtMoney(ctx.parsed.x) + ` (${total ? Math.round(ctx.parsed.x / total * 100) : 0}%)` } }
                         },
                         scales: {
                             x: { ticks: { color: muted, callback: (v) => app.fmtMoneyShort(v) }, grid: { color: app.rgba('--grid-rgb', 0.3) } },
@@ -6222,14 +6511,55 @@
                 });
             },
 
+            // Running total of spending per day of the month, this month's line
+            // over last month's: above it means spending faster than last month
+            renderDbPace(ctx, c) {
+                const line = (range, upTo) => {
+                    const day = {};
+                    this.spendList().forEach(e => {
+                        if (this.dbIn(e.date, range)) { const d = Number(String(e.date).slice(8, 10)); day[d] = (day[d] || 0) + this.formatAmountForDisplay(Number(e.amount) || 0, e.currency); }
+                    });
+                    let sum = 0;
+                    return Array.from({ length: upTo }, (_, i) => Math.round((sum += day[i + 1] || 0) * 100) / 100);
+                };
+                const days = Math.max(Number(c.last.endKey.slice(8, 10)), new Date(Number(c.cur.endKey.slice(0, 4)), Number(c.cur.endKey.slice(5, 7)), 0).getDate());
+                const today = Number(c.cur.endKey.slice(8, 10)), muted = app.cssVar('--text-muted');
+                window.monthlyOverviewChart = new Chart(ctx.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: Array.from({ length: days }, (_, i) => String(i + 1)),
+                        datasets: [
+                            { label: c.curName, data: line(c.cur, today), borderColor: '#EF5350', backgroundColor: '#EF5350', borderWidth: 2.5, pointRadius: (p) => p.dataIndex === today - 1 ? 4 : 0, pointHitRadius: 12, tension: 0.2 },
+                            { label: c.lastName, data: line(c.last, Number(c.last.endKey.slice(8, 10))), borderColor: muted, backgroundColor: muted, borderWidth: 2, borderDash: [5, 4], pointRadius: 0, pointHitRadius: 12, tension: 0.2 }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { labels: { color: muted, usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 12, font: { size: 11 } } },
+                            tooltip: { callbacks: { title: (i) => `By day ${i[0].label}`, label: (i) => ` ${i.dataset.label}: ${app.fmtMoney(i.parsed.y)}` } }
+                        },
+                        scales: {
+                            x: { ticks: { color: muted, maxTicksLimit: 11, autoSkip: true, maxRotation: 0 }, grid: { display: false } },
+                            y: { beginAtZero: true, ticks: { color: muted, callback: (v) => app.fmtMoneyShort(v) }, grid: { color: app.rgba('--grid-rgb', 0.3) } }
+                        }
+                    }
+                });
+            },
+
             // Every month's total spend; months inside the period are full
             // accent, and clicking a bar opens that month
             renderDbSpendMonths(r) {
                 const ctx = document.getElementById('monthly-overview-chart');
                 if (!ctx) return;
                 if (window.monthlyOverviewChart) window.monthlyOverviewChart.destroy();
+                const card = ctx.closest('.chart-container');
+                card.querySelector('.chart-title').textContent = r.compare ? 'Spending day by day' : 'Spending by month';
+                card.querySelector('.db-head-hint').textContent = r.compare ? 'running total' : 'click a month to open it';
+                if (r.compare) return this.renderDbPace(ctx, r.compare);
                 const totals = {};
-                (this.data.expenses || []).forEach(e => {
+                this.spendList().forEach(e => {
                     const k = String(e.date).slice(0, 7);
                     totals[k] = (totals[k] || 0) + this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
                 });
@@ -6275,7 +6605,7 @@
                 if (!trendCtx) return;
                 r = r || this.dbRange();
                 const periodCats = this.dbCategoryTotals(r).cats;
-                const allCats = [...new Set((this.data.expenses || []).map(e => e.category || 'Other'))];
+                const allCats = [...new Set(this.spendList().map(e => e.category || 'Other'))];
                 const options = periodCats.concat(allCats.filter(c => !periodCats.includes(c)).sort());
                 const cat = options.includes(this.trendCategory) ? this.trendCategory : (options[0] || null);
                 const sel = document.getElementById('db-trend-cat');
@@ -6288,7 +6618,7 @@
 
                 const totals = {};
                 const monthSet = new Set();
-                (this.data.expenses || []).forEach(e => {
+                this.spendList().forEach(e => {
                     const key = String(e.date).slice(0, 7);
                     monthSet.add(key);
                     if ((e.category || 'Other') === cat) totals[key] = (totals[key] || 0) + this.formatAmountForDisplay(Number(e.amount) || 0, e.currency);
@@ -6852,14 +7182,14 @@
 
             // Money in / out for one day, converted to the currency being viewed.
             moodDaySpend(key) {
-                return (this.data.expenses || []).reduce((sum, e) =>
+                return this.spendList().reduce((sum, e) =>
                     e && String(e.date).slice(0, 10) === key
                         ? sum + this.formatAmountForDisplay(Number(e.amount) || 0, e.currency)
                         : sum, 0);
             },
 
             moodDayIncome(key) {
-                return (this.data.income || []).reduce((sum, e) =>
+                return this.earnList().reduce((sum, e) =>
                     e && String(e.date).slice(0, 10) === key
                         ? sum + this.formatAmountForDisplay(Number(e.amount) || 0, e.currency)
                         : sum, 0);
@@ -10163,8 +10493,17 @@
             // User-defined in data.accounts [{name, currency}] — managed from the
             // Accounts card on the More tab. ACCOUNTS stays the list of names so
             // all existing call sites keep working.
+            // Shown everywhere in ACCOUNT_ORDER; accounts not named there come
+            // after it, and the trading account is always last. The stored list
+            // keeps its own order (colours and Setup use its positions).
+            ACCOUNT_ORDER: ['Kasikorn', 'Westpac', 'Pao Tang', 'Thai Cash'],
+            accountsInOrder() {
+                const t = this.tradingAccount();
+                const rank = (n) => n === t ? 999 : this.ACCOUNT_ORDER.includes(n) ? this.ACCOUNT_ORDER.indexOf(n) : 99;
+                return ((this.data && this.data.accounts) || []).map((a, i) => ({ a, i })).sort((x, y) => rank(x.a.name) - rank(y.a.name) || x.i - y.i);
+            },
             get ACCOUNTS() {
-                return ((this.data && this.data.accounts) || []).map(a => a.name);
+                return this.accountsInOrder().map(x => x.a.name);
             },
 
             accountCurrency(account) {
@@ -10179,7 +10518,7 @@
             // Picker swatches: mid-tones that read on both light and dark surfaces
             ACCOUNT_SWATCHES: ['#16A34A', '#0D9488', '#0EA5E9', '#2563EB', '#4F46E5', '#7C3AED', '#DB2777', '#DC2626', '#EA580C', '#D97706', '#475569'],
             accountColor(account) {
-                const i = this.ACCOUNTS.indexOf(account);
+                const i = ((this.data && this.data.accounts) || []).findIndex(a => a.name === account);
                 if (i === -1) return '#94A3B8';
                 const own = this.data.accounts[i].color;
                 return /^#[0-9a-f]{6}$/i.test(own || '') ? own : this.ACCOUNT_PALETTE[i % this.ACCOUNT_PALETTE.length];
@@ -10208,7 +10547,7 @@
                 (this.data.income || []).concat(this.data.expenses || []).forEach(e => {
                     counts[e.account] = (counts[e.account] || 0) + 1;
                 });
-                list.innerHTML = (this.data.accounts || []).map((a, i) => {
+                list.innerHTML = this.accountsInOrder().map(({ a, i }) => {
                     const col = this.accountColor(a.name);
                     const n = counts[a.name] || 0;
                     const open = this._acctColorOpen === i;
@@ -11532,13 +11871,13 @@
                 if (amount > avail + 0.004) return fail(`Only ${this.fmtMoney(avail, cur)} can be withdrawn. The rest is broker credit.`);
                 this.data.income.push({
                     id: Date.now(), date, amount, currency: cur, account: to,
-                    source: 'Miscellaneous', description: note || 'Trading withdrawal',
+                    source: 'Trading', description: note || 'Trading withdrawal',
                     withdrawnFrom: acc,
                 });
                 this.saveData();
                 this.closeWithdrawModal();
                 this.showToast(`Withdrew ${this.fmtMoney(amount, cur)} to ${to}`);
-                try { this._expandIncomeGroup('Miscellaneous'); } catch (e) {}
+                try { this._expandIncomeGroup('Trading'); } catch (e) {}
                 try { this.updateIncomeTable(); } catch (e) {}
                 try { this.populateMonthSelectors(); } catch (e) {}
                 this.tjAfterChange();
@@ -12341,7 +12680,7 @@
 
                 const month = this.calDateKey(now).slice(0, 7);
                 const sum = (list) => (list || []).reduce((n, e) => String(e.date).slice(0, 7) === month ? n + this.formatAmountForDisplay(e.amount, e.currency) : n, 0);
-                const inc = sum(this.data.income), exp = sum(this.data.expenses), net = Math.round(inc - exp);
+                const inc = sum(this.earnList()), exp = sum(this.spendList()), net = Math.round(inc - exp);
                 const tile = (name, v, tone) => `<div class="home-fin-tile"><span class="bud-muted">${name}</span><b class="${tone}">${whole(v)}</b></div>`;
                 const row = (label, value, hint) => `<div class="home-fin-row"><span class="home-fin-label">${label}${hint ? `<span class="home-fin-hint">${hint}</span>` : ''}</span>${value}</div>`;
                 const val = (v, tone) => `<span class="home-fin-value ${tone || ''}">${v}</span>`;
@@ -14439,6 +14778,7 @@
         .dash-grid > .chart-container { grid-column:1 / -1 !important; }
         /* Income: Miscellaneous leads full width, Total + Salary pair below */
         .tab-content[data-tab="income"] .fin-summary { grid-template-columns:1fr 1fr; gap:10px; }
+        .tab-content[data-tab="income"] .fin-sum-card:last-child { grid-column:span 2; }
         .fin-sum-card.hero { grid-column:1 / -1; }
         .stat-card h3 { font-size:11px; }
 
@@ -14652,5 +14992,200 @@
         .content-area > .tab-content { padding-bottom:16px; }
     }
 </style>
+    <script>
+    // ── App-styled dropdowns, calendar and time picker ─────────────────
+    // Works on every <select>, date, time and [data-list] field, including
+    // ones drawn later, by listening on the document. The field itself stays
+    // native: picking sets its value and fires input + change.
+    (() => {
+        const coarse = window.matchMedia('(pointer: coarse)');
+        const pad = (n) => String(n).padStart(2, '0');
+        const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const esc = (s) => app.esc(String(s));
+        let pop = null, el = null, mode = '', active = -1, view = null, months = false, typed = '', typedAt = 0;
+
+        const kind = (t) => {
+            if (!t || !t.matches || t.disabled || t.readOnly) return '';
+            if (t.matches('input[data-list]')) return 'combo';
+            if (coarse.matches) return '';
+            return t.matches('select:not([multiple])') ? 'select' : t.matches('input[type="date"]') ? 'date' : t.matches('input[type="time"]') ? 'time' : '';
+        };
+        const close = () => { if (pop) pop.remove(); pop = el = null; mode = ''; active = -1; typed = ''; };
+        const commit = (v) => {
+            const t = el;
+            if (t.value === v) return;
+            t.value = v;
+            t.dispatchEvent(new Event('input', { bubbles: true }));
+            t.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        const place = () => {
+            const r = el.getBoundingClientRect(), gap = 6, below = innerHeight - r.bottom - gap - 8, above = r.top - gap - 8;
+            if (mode === 'select' || mode === 'combo') {
+                const hints = !!pop.querySelector('.lp-hint');
+                pop.style.minWidth = Math.min(innerWidth - 16, Math.max(r.width, hints ? 420 : 0)) + 'px';
+                pop.style.maxWidth = Math.min(innerWidth - 16, Math.max(r.width, 460)) + 'px';
+                const list = pop.firstElementChild;
+                list.style.maxHeight = 'none';
+                const want = Math.min(list.scrollHeight, 560);
+                list.style.maxHeight = Math.max(90, Math.min(want, (want <= below || below >= above ? below : above) - 14)) + 'px';
+            }
+            const h = pop.offsetHeight, up = h > below && above > below;
+            pop.style.top = Math.max(8, up ? r.top - gap - h : Math.min(r.bottom + gap, innerHeight - h - 8)) + 'px';
+            pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
+        };
+
+        // ── lists ──
+        const dot = (o) => {
+            if (!o.value) return '';
+            const c = /category|trend-cat/.test(el.id) && app.BUDGET_CATS.includes(o.value) ? app.categoryColor(o.value)
+                : app.ACCOUNTS.includes(o.value) ? app.accountColor(o.value) : '';
+            return c ? `<span class="lp-dot" style="background:${c};"></span>` : '';
+        };
+        const options = () => {
+            if (mode === 'select') return [...el.options].map(o => ({ value: o.value, text: o.textContent.trim(), hint: o.dataset.hint || '', off: o.disabled, sel: o.selected }));
+            const dl = document.getElementById(el.dataset.list), q = el.value.trim().toLowerCase();
+            return [...(dl ? dl.options : [])].map(o => ({ value: o.value, text: o.value, hint: '', sel: o.value === el.value })).filter(o => o.value.toLowerCase().includes(q));
+        };
+        const drawList = () => {
+            const list = options();
+            if (!list.length) return close();
+            pop.setAttribute('role', 'listbox');
+            pop.innerHTML = '<div class="lp-list">' + list.map((o, i) =>
+                `<div class="lp-opt${o.sel ? ' sel' : ''}${o.value ? '' : ' none'}${o.off ? ' off' : ''}" role="option" aria-selected="${!!o.sel}" data-i="${i}">${dot(o)}<span>${esc(o.text)}</span>${o.hint ? `<span class="lp-hint">${esc(o.hint)}</span>` : ''}</div>`).join('') + '</div>';
+            pop._list = list;
+            place();
+            mark(list.findIndex(o => o.sel), true);
+        };
+        const mark = (i, scroll) => {
+            active = i;
+            pop.querySelectorAll('.lp-opt').forEach((n, k) => n.classList.toggle('on', k === i));
+            const n = pop.querySelectorAll('.lp-opt')[i];
+            if (n && scroll) n.scrollIntoView({ block: 'nearest' });
+        };
+        const choose = (i) => { const o = pop._list[i]; if (!o || o.off) return; commit(o.value); close(); };
+        const step = (d) => {
+            const n = pop._list.length;
+            for (let i = active, k = 0; k < n; k++) { i = (i + d + n) % n; if (i < 0) i = 0; if (!pop._list[i].off) return mark(i, true); }
+        };
+
+        // ── calendar ──
+        const arrow = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="${p}"/></svg>`;
+        const drawCal = () => {
+            const y = view.getFullYear(), m = view.getMonth(), today = ymd(new Date());
+            const ok = (k) => (!el.min || k >= el.min) && (!el.max || k <= el.max);
+            let grid = '';
+            if (months) {
+                for (let i = 0; i < 12; i++) grid += `<button type="button" class="lp-day${el.value.slice(0, 7) === `${y}-${pad(i + 1)}` ? ' sel' : ''}${today.slice(0, 7) === `${y}-${pad(i + 1)}` ? ' today' : ''}" data-month="${i}">${new Date(y, i, 1).toLocaleDateString('en-GB', { month: 'short' })}</button>`;
+            } else {
+                ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach(d => { grid += `<span class="lp-wd">${d}</span>`; });
+                const first = 1 - (new Date(y, m, 1).getDay() + 6) % 7;
+                for (let i = 0; i < 42; i++) {
+                    const d = new Date(y, m, first + i), k = ymd(d);
+                    grid += `<button type="button" class="lp-day${d.getMonth() !== m ? ' dim' : ''}${k === today ? ' today' : ''}${k === el.value ? ' sel' : ''}" data-day="${k}"${ok(k) ? '' : ' disabled'}>${d.getDate()}</button>`;
+                }
+            }
+            pop.innerHTML = `<div class="lp-head"><button type="button" class="lp-title" data-act="months" title="Pick a month">${months ? y : view.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</button>
+                <button type="button" class="lp-nav" data-act="prev" aria-label="Previous">${arrow('15 18 9 12 15 6')}</button><button type="button" class="lp-nav" data-act="next" aria-label="Next">${arrow('9 6 15 12 9 18')}</button></div>
+                <div class="lp-grid${months ? ' months' : ''}">${grid}</div>
+                <div class="lp-foot">${el.required ? '<span></span>' : '<button type="button" data-act="clear">Clear</button>'}<button type="button" data-act="today">Today</button></div>`;
+            place();
+        };
+        const calAt = (v) => { const [y, m] = (v || ymd(new Date())).split('-').map(Number); view = new Date(y, m - 1, 1); };
+
+        // ── time: hours and five-minute steps; typing still sets any minute ──
+        const drawTime = () => {
+            const [h, m] = (el.value || ':').split(':');
+            const col = (n, by, cur, k) => '<div class="lp-list">' + Array.from({ length: n }, (_, i) => pad(i * by)).map(v => `<div class="lp-opt${v === cur ? ' sel' : ''}" data-${k}="${v}">${v}</div>`).join('') + '</div>';
+            const tops = [...pop.querySelectorAll('.lp-list')].map(l => l.scrollTop);
+            pop.innerHTML = col(24, 1, h, 'h') + col(12, 5, m, 'm');
+            place();
+            pop.querySelectorAll('.lp-list').forEach((l, i) => {
+                if (tops.length) l.scrollTop = tops[i];
+                else { const s = l.querySelector('.sel'); if (s) l.scrollTop = s.offsetTop - l.offsetTop - 80; }
+            });
+        };
+
+        const open = (t, k) => {
+            close();
+            el = t; mode = k; months = false;
+            pop = document.createElement('div');
+            pop.id = 'lm-pop';
+            pop.className = k === 'date' ? 'cal' : k === 'time' ? 'time' : '';
+            document.body.appendChild(pop);
+            if (k === 'date') { calAt(el.value); drawCal(); } else if (k === 'time') drawTime(); else drawList();
+        };
+
+        document.addEventListener('mousedown', (e) => {
+            if (pop && pop.contains(e.target)) { if (!e.target.classList.contains('lp-list')) e.preventDefault(); return; }
+            const t = e.target.closest ? e.target.closest('select, input') : null, k = kind(t), was = el;
+            if (e.button !== 0 || !k) return close();
+            if (k === 'select') {
+                e.preventDefault();         // keeps the browser's own list shut
+                t.focus();
+                if (was === t) close(); else open(t, k);
+            } else if (was !== t) open(t, k);
+            else if (k !== 'combo' && e.clientX > t.getBoundingClientRect().right - 34) close();
+        }, true);
+
+        document.addEventListener('click', (e) => {
+            if (!pop || !pop.contains(e.target)) return;
+            e.stopPropagation();
+            const opt = e.target.closest('.lp-opt'), btn = e.target.closest('button');
+            if (mode === 'time' && opt) {
+                const [h, m] = (el.value || '').split(':');
+                commit(opt.dataset.h ? `${opt.dataset.h}:${m || '00'}` : `${h || pad(new Date().getHours())}:${opt.dataset.m}`);
+                if (opt.dataset.m) close(); else drawTime();
+            } else if (opt) choose(Number(opt.dataset.i));
+            else if (btn) {
+                const a = btn.dataset.act;
+                if (btn.dataset.day) { commit(btn.dataset.day); return close(); }
+                if (btn.dataset.month) { view = new Date(view.getFullYear(), Number(btn.dataset.month), 1); months = false; }
+                else if (a === 'clear' || a === 'today') { commit(a === 'clear' ? '' : ymd(new Date())); return close(); }
+                else if (a === 'months') months = !months;
+                else { const d = a === 'next' ? 1 : -1; view = new Date(view.getFullYear() + (months ? d : 0), view.getMonth() + (months ? 0 : d), 1); }
+                drawCal();
+            }
+        }, true);
+
+        document.addEventListener('mouseover', (e) => {
+            const o = pop && mode !== 'time' && pop.contains(e.target) && e.target.closest('.lp-opt');
+            if (o) mark(Number(o.dataset.i));
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+            if (!pop) {
+                const k = kind(e.target);
+                if ((k === 'select' && ['Enter', ' ', 'ArrowDown', 'ArrowUp', 'F4'].includes(e.key)) ||
+                    ((k === 'date' || k === 'time') && (e.key === ' ' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')))) { stop(); open(e.target, k); }
+                return;
+            }
+            if (e.key === 'Escape') { stop(); return close(); }
+            if (e.key === 'Tab') return close();
+            if (mode === 'date' || mode === 'time') { if (e.key === 'Enter' || e.key === ' ') { stop(); close(); } return; }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { stop(); step(e.key === 'ArrowDown' ? 1 : -1); }
+            else if (e.key === 'Enter') { if (active > -1) { stop(); choose(active); } else close(); }
+            else if (mode === 'select') {
+                if (e.key === ' ' && !typed) { stop(); return choose(active); }
+                if (e.key.length !== 1 || e.ctrlKey || e.metaKey) return;
+                stop();
+                typed = (Date.now() - typedAt > 800 ? '' : typed) + e.key.toLowerCase(); typedAt = Date.now();
+                const i = pop._list.findIndex(o => o.value && o.text.toLowerCase().startsWith(typed));
+                if (i > -1) mark(i, true);
+            }
+        }, true);
+
+        // Typing in the field keeps the pop-up in step
+        document.addEventListener('input', (e) => {
+            if (kind(e.target) === 'combo' && e.isTrusted) { open(e.target, 'combo'); if (pop) mark(-1); }
+            else if (pop && e.target === el && mode === 'date') { if (el.value) calAt(el.value); drawCal(); }
+            else if (pop && e.target === el && mode === 'time') drawTime();
+        });
+        document.addEventListener('focusin', (e) => { if (pop && e.target !== el) close(); });
+        document.addEventListener('scroll', (e) => { if (pop && !(e.target instanceof Node && pop.contains(e.target))) close(); }, true);
+        window.addEventListener('resize', close);
+        window.addEventListener('blur', close);
+    })();
+    </script>
 </body>
 </html>
